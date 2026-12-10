@@ -14,6 +14,8 @@ dependencies = [
     "channels-redis>=4.2",
     "gunicorn>=23.0",
     "uvicorn[standard]>=0.30",
+    "structlog>=24.4",
+    "drf-spectacular>=0.28",
 ]
 
 [tool.uv]
@@ -34,6 +36,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "DJ"]
