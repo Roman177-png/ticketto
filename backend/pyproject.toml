@@ -16,6 +16,7 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "structlog>=24.4",
     "drf-spectacular>=0.28",
+    "djangorestframework-simplejwt>=5.3",
 ]
 
 [tool.uv]
