@@ -25,6 +25,12 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
   backend:
     build: ./backend
     command: python manage.py runserver 0.0.0.0:8000
@@ -39,6 +45,8 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       POSTGRES_HOST: postgres
       REDIS_URL: redis://redis:6379/0
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +65,8 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       POSTGRES_HOST: postgres
       REDIS_URL: redis://redis:6379/0
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
     depends_on:
       postgres:
         condition: service_healthy

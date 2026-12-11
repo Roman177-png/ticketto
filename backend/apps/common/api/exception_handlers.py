@@ -31,6 +31,7 @@ def _problem(
         "status": status_code,
         "detail": detail,
         "instance": request.path,
+        "code": code,
     }
     if errors is not None:
         body["errors"] = errors

@@ -4,3 +4,9 @@ DEBUG = False
 ALLOWED_HOSTS = ["*"]
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+AUTH_COOKIE_SECURE = False
+EMAIL_SENDER_BACKEND = "fake"
+
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
