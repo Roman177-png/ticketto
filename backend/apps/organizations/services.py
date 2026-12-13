@@ -6,12 +6,20 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.accounts.models import User
-from apps.common.exceptions import ConflictError, ValidationError
+from apps.common.exceptions import ConflictError, PermissionDeniedError, ValidationError
 from apps.organizations.models import Invitation, Membership, Organization
 from apps.organizations.selectors import get_invitation_by_token, get_membership_for_user
 from apps.organizations.tasks import send_invitation_email
 
 INVITATION_LIFETIME = timedelta(days=7)
+MANAGING_ROLES = (Membership.Role.OWNER, Membership.Role.MANAGER)
+
+
+def require_managing_role(*, organization: Organization, user: User) -> Membership:
+    membership = get_membership_for_user(organization=organization, user=user)
+    if membership is None or membership.role not in MANAGING_ROLES:
+        raise PermissionDeniedError("Only owners and managers can perform this action.")
+    return membership
 
 
 def _generate_unique_slug(name: str) -> str:

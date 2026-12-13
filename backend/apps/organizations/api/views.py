@@ -7,7 +7,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
-from apps.common.exceptions import PermissionDeniedError
 from apps.organizations.api.serializers import (
     InvitationAcceptSerializer,
     InvitationCreateSerializer,
@@ -16,16 +15,17 @@ from apps.organizations.api.serializers import (
     OrganizationCreateSerializer,
     OrganizationSerializer,
 )
-from apps.organizations.models import Membership
 from apps.organizations.selectors import (
-    get_membership_for_user,
     get_organization_for_user,
     list_members,
     list_organizations_for_user,
 )
-from apps.organizations.services import accept_invitation, create_organization, invite_member
-
-_MANAGING_ROLES = (Membership.Role.OWNER, Membership.Role.MANAGER)
+from apps.organizations.services import (
+    accept_invitation,
+    create_organization,
+    invite_member,
+    require_managing_role,
+)
 
 
 class OrganizationListCreateView(APIView):
@@ -62,9 +62,7 @@ class InvitationCreateView(APIView):
     def post(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
-        membership = get_membership_for_user(organization=organization, user=user)
-        if membership is None or membership.role not in _MANAGING_ROLES:
-            raise PermissionDeniedError("Only owners and managers can invite members.")
+        require_managing_role(organization=organization, user=user)
 
         serializer = InvitationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
