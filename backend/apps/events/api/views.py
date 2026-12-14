@@ -1,0 +1,159 @@
+import uuid
+from decimal import Decimal
+from typing import cast
+
+from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.models import User
+from apps.common.money import Money
+from apps.events.api.serializers import (
+    EventCreateSerializer,
+    EventSerializer,
+    EventTransitionSerializer,
+    InventorySummarySerializer,
+    PriceTierCreateSerializer,
+    PriceTierSerializer,
+    SeatAssignmentSerializer,
+    ZoneAssignmentSerializer,
+)
+from apps.events.selectors import (
+    get_event_for_organization,
+    get_price_tier_for_event,
+    list_events_for_organization,
+    list_price_tiers_for_event,
+)
+from apps.events.services import (
+    assign_seats_to_tier,
+    assign_zones_to_tier,
+    create_event,
+    create_price_tier,
+    transition_event,
+)
+from apps.inventory.selectors import get_inventory_summary
+from apps.organizations.selectors import get_organization_for_user
+from apps.organizations.services import require_managing_role
+from apps.venues.selectors import get_seats_by_ids, get_venue_for_organization, get_zones_by_ids
+
+
+class EventListCreateView(APIView):
+    def get(self, request: Request, organization_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        events = list_events_for_organization(organization=organization)
+        return Response(EventSerializer(events, many=True).data)
+
+    def post(self, request: Request, organization_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+
+        serializer = EventCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        venue = get_venue_for_organization(organization=organization, venue_id=data.pop("venue_id"))
+
+        event = create_event(organization=organization, venue=venue, **data)
+        return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
+
+
+class EventDetailView(APIView):
+    def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        return Response(EventSerializer(event).data)
+
+
+class EventTransitionView(APIView):
+    def post(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+
+        serializer = EventTransitionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        event = transition_event(event=event, to_status=serializer.validated_data["to_status"])
+        return Response(EventSerializer(event).data)
+
+
+class PriceTierListCreateView(APIView):
+    def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        price_tiers = list_price_tiers_for_event(event=event)
+        return Response(PriceTierSerializer(price_tiers, many=True).data)
+
+    def post(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+
+        serializer = PriceTierCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        price = Money(cast(Decimal, data["price_amount"]), data["price_currency"])
+        price_tier = create_price_tier(
+            event=event, name=data["name"], price=price, color=data["color"]
+        )
+        return Response(PriceTierSerializer(price_tier).data, status=status.HTTP_201_CREATED)
+
+
+class PriceTierSeatsView(APIView):
+    def post(
+        self,
+        request: Request,
+        organization_id: uuid.UUID,
+        event_id: uuid.UUID,
+        price_tier_id: uuid.UUID,
+    ) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        price_tier = get_price_tier_for_event(event=event, price_tier_id=price_tier_id)
+
+        serializer = SeatAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        seats = get_seats_by_ids(venue=event.venue, seat_ids=serializer.validated_data["seat_ids"])
+
+        assign_seats_to_tier(price_tier=price_tier, seats=seats)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PriceTierZonesView(APIView):
+    def post(
+        self,
+        request: Request,
+        organization_id: uuid.UUID,
+        event_id: uuid.UUID,
+        price_tier_id: uuid.UUID,
+    ) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        price_tier = get_price_tier_for_event(event=event, price_tier_id=price_tier_id)
+
+        serializer = ZoneAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        zones = get_zones_by_ids(venue=event.venue, zone_ids=serializer.validated_data["zone_ids"])
+
+        assign_zones_to_tier(price_tier=price_tier, zones=zones)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EventInventoryView(APIView):
+    def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        summary = get_inventory_summary(event=event)
+        return Response(InventorySummarySerializer(summary).data)
