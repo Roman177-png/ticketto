@@ -1,0 +1,58 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from apps.accounts.models import User
+from apps.accounts.services import register_user
+from apps.events.models import Event
+from apps.events.services import create_event
+from apps.organizations.models import Organization
+from apps.organizations.services import create_organization
+from apps.venues.models import Venue
+from apps.venues.services import create_venue, import_venue_layout
+
+
+@pytest.fixture
+def owner() -> User:
+    return register_user(email="owner@example.com", password="a-strong-password-1")
+
+
+@pytest.fixture
+def organization(owner: User) -> Organization:
+    return create_organization(owner=owner, name="Acme Events")
+
+
+@pytest.fixture
+def venue(organization: Organization) -> Venue:
+    venue = create_venue(organization=organization, name="Main Hall", city="Warsaw")
+    import_venue_layout(
+        venue=venue,
+        sections=[
+            {
+                "name": "A",
+                "rows": [
+                    {
+                        "name": "1",
+                        "seats": [
+                            {"label": "1", "x": 0.0, "y": 0.0, "seat_type": "standard"},
+                            {"label": "2", "x": 1.0, "y": 0.0, "seat_type": "standard"},
+                        ],
+                    }
+                ],
+            }
+        ],
+        general_admission_zones=[{"name": "Lawn", "capacity": 100}],
+    )
+    return venue
+
+
+@pytest.fixture
+def event(organization: Organization, venue: Venue) -> Event:
+    starts_at = datetime(2027, 6, 1, 18, 0, tzinfo=UTC)
+    return create_event(
+        organization=organization,
+        venue=venue,
+        name="Summer Concert",
+        starts_at=starts_at,
+        ends_at=starts_at + timedelta(hours=3),
+    )
