@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 from typing import cast
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -39,12 +40,14 @@ from apps.venues.selectors import get_seats_by_ids, get_venue_for_organization, 
 
 
 class EventListCreateView(APIView):
+    @extend_schema(responses={200: EventSerializer(many=True)})
     def get(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         events = list_events_for_organization(organization=organization)
         return Response(EventSerializer(events, many=True).data)
 
+    @extend_schema(request=EventCreateSerializer, responses={201: EventSerializer})
     def post(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -60,6 +63,7 @@ class EventListCreateView(APIView):
 
 
 class EventDetailView(APIView):
+    @extend_schema(responses={200: EventSerializer})
     def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -68,6 +72,7 @@ class EventDetailView(APIView):
 
 
 class EventTransitionView(APIView):
+    @extend_schema(request=EventTransitionSerializer, responses={200: EventSerializer})
     def post(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -82,6 +87,7 @@ class EventTransitionView(APIView):
 
 
 class PriceTierListCreateView(APIView):
+    @extend_schema(responses={200: PriceTierSerializer(many=True)})
     def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -89,6 +95,7 @@ class PriceTierListCreateView(APIView):
         price_tiers = list_price_tiers_for_event(event=event)
         return Response(PriceTierSerializer(price_tiers, many=True).data)
 
+    @extend_schema(request=PriceTierCreateSerializer, responses={201: PriceTierSerializer})
     def post(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -107,6 +114,7 @@ class PriceTierListCreateView(APIView):
 
 
 class PriceTierSeatsView(APIView):
+    @extend_schema(request=SeatAssignmentSerializer, responses={204: None})
     def post(
         self,
         request: Request,
@@ -129,6 +137,7 @@ class PriceTierSeatsView(APIView):
 
 
 class PriceTierZonesView(APIView):
+    @extend_schema(request=ZoneAssignmentSerializer, responses={204: None})
     def post(
         self,
         request: Request,
@@ -151,6 +160,7 @@ class PriceTierZonesView(APIView):
 
 
 class EventInventoryView(APIView):
+    @extend_schema(responses={200: InventorySummarySerializer})
     def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
