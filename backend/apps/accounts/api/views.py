@@ -1,4 +1,5 @@
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -12,6 +13,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.accounts import services
 from apps.accounts.api.cookies import clear_refresh_cookie, set_refresh_cookie
 from apps.accounts.api.serializers import (
+    AccessTokenSerializer,
+    LoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
@@ -25,6 +28,7 @@ class RegisterView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth-register"
 
+    @extend_schema(request=RegisterSerializer, responses={201: UserSerializer})
     def post(self, request: Request) -> Response:
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -36,6 +40,7 @@ class RegisterView(APIView):
 class VerifyEmailView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(request=VerifyEmailSerializer, responses={200: UserSerializer})
     def post(self, request: Request) -> Response:
         serializer = VerifyEmailSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -49,6 +54,7 @@ class LoginView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth-login"
 
+    @extend_schema(request=LoginSerializer, responses={200: AccessTokenSerializer})
     def post(self, request: Request) -> Response:
         serializer = TokenObtainPairSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -61,6 +67,7 @@ class LoginView(APIView):
 class RefreshView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(request=None, responses={200: AccessTokenSerializer})
     def post(self, request: Request) -> Response:
         refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_NAME)
         if not refresh_token:
@@ -82,6 +89,7 @@ class RefreshView(APIView):
 class LogoutView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(request=None, responses={205: None})
     def post(self, request: Request) -> Response:
         refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_NAME)
         if refresh_token:
@@ -100,6 +108,7 @@ class PasswordResetRequestView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth-password-reset"
 
+    @extend_schema(request=PasswordResetRequestSerializer, responses={202: None})
     def post(self, request: Request) -> Response:
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -113,6 +122,7 @@ class PasswordResetConfirmView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth-password-reset"
 
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
         serializer = PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -124,5 +134,6 @@ class PasswordResetConfirmView(APIView):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={200: UserSerializer})
     def get(self, request: Request) -> Response:
         return Response(UserSerializer(request.user).data)

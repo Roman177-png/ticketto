@@ -1,6 +1,7 @@
 import uuid
 from typing import cast
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -29,11 +30,13 @@ from apps.organizations.services import (
 
 
 class OrganizationListCreateView(APIView):
+    @extend_schema(responses={200: OrganizationSerializer(many=True)})
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
         organizations = list_organizations_for_user(user=user)
         return Response(OrganizationSerializer(organizations, many=True).data)
 
+    @extend_schema(request=OrganizationCreateSerializer, responses={201: OrganizationSerializer})
     def post(self, request: Request) -> Response:
         user = cast(User, request.user)
         serializer = OrganizationCreateSerializer(data=request.data)
@@ -44,6 +47,7 @@ class OrganizationListCreateView(APIView):
 
 
 class OrganizationDetailView(APIView):
+    @extend_schema(responses={200: OrganizationSerializer})
     def get(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -51,6 +55,7 @@ class OrganizationDetailView(APIView):
 
 
 class MembershipListView(APIView):
+    @extend_schema(responses={200: MembershipSerializer(many=True)})
     def get(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -59,6 +64,7 @@ class MembershipListView(APIView):
 
 
 class InvitationCreateView(APIView):
+    @extend_schema(request=InvitationCreateSerializer, responses={201: InvitationSerializer})
     def post(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
@@ -74,6 +80,7 @@ class InvitationCreateView(APIView):
 
 
 class InvitationAcceptView(APIView):
+    @extend_schema(request=InvitationAcceptSerializer, responses={201: MembershipSerializer})
     def post(self, request: Request) -> Response:
         user = cast(User, request.user)
         serializer = InvitationAcceptSerializer(data=request.data)
