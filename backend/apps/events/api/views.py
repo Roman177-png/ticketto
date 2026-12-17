@@ -2,14 +2,17 @@ import uuid
 from decimal import Decimal
 from typing import cast
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.common.api.pagination import paginated_response_serializer
 from apps.common.money import Money
+from apps.common.ordering import resolve_ordering
+from apps.common.pagination import DefaultTablePagination
 from apps.events.api.serializers import (
     EventCreateSerializer,
     EventSerializer,
@@ -21,6 +24,7 @@ from apps.events.api.serializers import (
     ZoneAssignmentSerializer,
 )
 from apps.events.selectors import (
+    EVENT_ORDERING_FIELDS,
     get_event_for_organization,
     get_price_tier_for_event,
     list_events_for_organization,
@@ -40,12 +44,36 @@ from apps.venues.selectors import get_seats_by_ids, get_venue_for_organization, 
 
 
 class EventListCreateView(APIView):
-    @extend_schema(responses={200: EventSerializer(many=True)})
+    pagination_class = DefaultTablePagination
+
+    @extend_schema(
+        operation_id="organizations_events_list",
+        parameters=[
+            OpenApiParameter("status", str, required=False),
+            OpenApiParameter("search", str, required=False),
+            OpenApiParameter("ordering", str, required=False),
+            OpenApiParameter("page", int, required=False),
+            OpenApiParameter("page_size", int, required=False),
+        ],
+        responses={200: paginated_response_serializer(EventSerializer)},
+    )
     def get(self, request: Request, organization_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
-        events = list_events_for_organization(organization=organization)
-        return Response(EventSerializer(events, many=True).data)
+        ordering = resolve_ordering(
+            value=request.query_params.get("ordering"),
+            allowed=EVENT_ORDERING_FIELDS,
+            default="starts_at",
+        )
+        events = list_events_for_organization(
+            organization=organization,
+            status=request.query_params.get("status"),
+            search=request.query_params.get("search"),
+            ordering=ordering,
+        )
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(events, request, view=self)
+        return paginator.get_paginated_response(EventSerializer(page, many=True).data)
 
     @extend_schema(request=EventCreateSerializer, responses={201: EventSerializer})
     def post(self, request: Request, organization_id: uuid.UUID) -> Response:

@@ -6,9 +6,22 @@ from apps.common.exceptions import NotFoundError
 from apps.events.models import Event, PriceTier
 from apps.organizations.models import Organization
 
+EVENT_ORDERING_FIELDS = ("name", "starts_at", "status", "created_at")
 
-def list_events_for_organization(*, organization: Organization) -> QuerySet[Event]:
-    return Event.objects.filter(organization=organization).order_by("starts_at")
+
+def list_events_for_organization(
+    *,
+    organization: Organization,
+    status: str | None = None,
+    search: str | None = None,
+    ordering: str = "starts_at",
+) -> QuerySet[Event]:
+    events = Event.objects.filter(organization=organization).select_related("venue")
+    if status:
+        events = events.filter(status=status)
+    if search:
+        events = events.filter(name__icontains=search)
+    return events.order_by(ordering)
 
 
 def get_event_for_organization(*, organization: Organization, event_id: uuid.UUID | str) -> Event:

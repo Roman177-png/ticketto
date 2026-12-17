@@ -6,6 +6,7 @@ from apps.events.models import Event
 class EventSerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     venue_id = serializers.UUIDField(read_only=True)
+    venue_name = serializers.CharField(source="venue.name", read_only=True)
     name = serializers.CharField(read_only=True)
     starts_at = serializers.DateTimeField(read_only=True)
     ends_at = serializers.DateTimeField(read_only=True)
