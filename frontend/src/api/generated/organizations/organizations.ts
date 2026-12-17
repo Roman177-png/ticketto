@@ -28,12 +28,20 @@ import type {
   Event,
   EventCreate,
   EventTransition,
+  InventorySummary,
   Invitation,
   InvitationAccept,
   InvitationCreate,
   Membership,
   Organization,
   OrganizationCreate,
+  OrganizationsEventsListParams,
+  OrganizationsInvitationsListParams,
+  OrganizationsMembersListParams,
+  PaginatedEvent,
+  PaginatedInvitation,
+  PaginatedMembership,
+  PatchedMembershipRoleUpdate,
   PriceTier,
   PriceTierCreate,
   SeatAssignment,
@@ -301,12 +309,14 @@ export function useOrganizationsRetrieve<TData = Awaited<ReturnType<typeof organ
 
 export const organizationsEventsList = (
     organizationId: string,
+    params?: OrganizationsEventsListParams,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
 ) => {
 
 
-      return apiClient<Event[]>(
-      {url: `/api/organizations/${organizationId}/events/`, method: 'GET', signal
+      return apiClient<PaginatedEvent>(
+      {url: `/api/organizations/${organizationId}/events/`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -314,24 +324,26 @@ export const organizationsEventsList = (
 
 
 
-export const getOrganizationsEventsListQueryKey = (organizationId: string,) => {
+export const getOrganizationsEventsListQueryKey = (organizationId: string,
+    params?: OrganizationsEventsListParams,) => {
     const queryKey = [
-    `/api/organizations/${organizationId}/events/`
+    `/api/organizations/${organizationId}/events/`, ...(params ? [params] : [])
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsEventsList>>, unknown>;
     }
 
 
-export const getOrganizationsEventsListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export const getOrganizationsEventsListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(organizationId: string,
+    params?: OrganizationsEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationsEventsListQueryKey(organizationId);
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsEventsListQueryKey(organizationId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsEventsList>>> = ({ signal }) => organizationsEventsList(organizationId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsEventsList>>> = ({ signal }) => organizationsEventsList(organizationId,params, requestOptions, signal);
 
 
 
@@ -345,7 +357,8 @@ export type OrganizationsEventsListQueryError = unknown
 
 
 export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(
- organizationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>> & Pick<
+ organizationId: string,
+    params: undefined |  OrganizationsEventsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationsEventsList>>,
           TError,
@@ -355,7 +368,8 @@ export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof org
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsList>>, TError> }
 export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>> & Pick<
+ organizationId: string,
+    params?: OrganizationsEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationsEventsList>>,
           TError,
@@ -365,15 +379,17 @@ export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof org
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsList>>, TError> }
 export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ organizationId: string,
+    params?: OrganizationsEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsList>>, TError> }
 export function useOrganizationsEventsList<TData = Awaited<ReturnType<typeof organizationsEventsList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ organizationId: string,
+    params?: OrganizationsEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsList>>, TError> } {
 
-  const queryOptions = getOrganizationsEventsListQueryOptions(organizationId,options)
+  const queryOptions = getOrganizationsEventsListQueryOptions(organizationId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsList>>, TError> };
 
@@ -547,7 +563,7 @@ export const organizationsEventsInventoryRetrieve = (
 ) => {
 
 
-      return apiClient<void>(
+      return apiClient<InventorySummary>(
       {url: `/api/organizations/${organizationId}/events/${eventId}/inventory/`, method: 'GET', signal
     },
       options);
@@ -980,7 +996,101 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOrganizationsEventsTransitionCreateMutationOptions(options), queryClient);
     }
-    export const organizationsInvitationsCreate = (
+    export const organizationsInvitationsList = (
+    organizationId: string,
+    params?: OrganizationsInvitationsListParams,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<PaginatedInvitation>(
+      {url: `/api/organizations/${organizationId}/invitations/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsInvitationsListQueryKey = (organizationId: string,
+    params?: OrganizationsInvitationsListParams,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/invitations/`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, unknown>;
+    }
+
+
+export const getOrganizationsInvitationsListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsInvitationsList>>, TError = unknown>(organizationId: string,
+    params?: OrganizationsInvitationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsInvitationsListQueryKey(organizationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsInvitationsList>>> = ({ signal }) => organizationsInvitationsList(organizationId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> }
+}
+
+export type OrganizationsInvitationsListQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsInvitationsList>>>
+export type OrganizationsInvitationsListQueryError = unknown
+
+
+export function useOrganizationsInvitationsList<TData = Awaited<ReturnType<typeof organizationsInvitationsList>>, TError = unknown>(
+ organizationId: string,
+    params: undefined |  OrganizationsInvitationsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsInvitationsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsInvitationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> }
+export function useOrganizationsInvitationsList<TData = Awaited<ReturnType<typeof organizationsInvitationsList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsInvitationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsInvitationsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsInvitationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> }
+export function useOrganizationsInvitationsList<TData = Awaited<ReturnType<typeof organizationsInvitationsList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsInvitationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> }
+export function useOrganizationsInvitationsList<TData = Awaited<ReturnType<typeof organizationsInvitationsList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsInvitationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitationsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> } {
+
+  const queryOptions = getOrganizationsInvitationsListQueryOptions(organizationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsInvitationsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsInvitationsCreate = (
     organizationId: string,
     invitationCreate: InvitationCreate,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
@@ -1042,14 +1152,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOrganizationsInvitationsCreateMutationOptions(options), queryClient);
     }
-    export const organizationsMembersList = (
+    export const organizationsInvitationsDestroy = (
     organizationId: string,
+    invitationId: string,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
 ) => {
 
 
-      return apiClient<Membership[]>(
-      {url: `/api/organizations/${organizationId}/members/`, method: 'GET', signal
+      return apiClient<void>(
+      {url: `/api/organizations/${organizationId}/invitations/${invitationId}/`, method: 'DELETE', signal
     },
       options);
     }
@@ -1057,24 +1168,87 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-export const getOrganizationsMembersListQueryKey = (organizationId: string,) => {
+export const getOrganizationsInvitationsDestroyMutationKey = () => ['organizationsInvitationsDestroy'] as const;
+
+export const getOrganizationsInvitationsDestroyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsInvitationsDestroy>>, TError,OrganizationsInvitationsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsInvitationsDestroy>>, TError,OrganizationsInvitationsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsInvitationsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsInvitationsDestroy>>, OrganizationsInvitationsDestroyMutationVariables> = (props) => {
+          const {organizationId,invitationId} = props ?? {};
+
+          return  organizationsInvitationsDestroy(organizationId,invitationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsInvitationsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsInvitationsDestroy>>>
+
+    export type OrganizationsInvitationsDestroyMutationError = unknown
+    export type OrganizationsInvitationsDestroyMutationVariables = {organizationId: string;invitationId: string}
+
+    export const useOrganizationsInvitationsDestroy = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsInvitationsDestroy>>, TError,OrganizationsInvitationsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsInvitationsDestroy>>,
+        TError,
+        OrganizationsInvitationsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsInvitationsDestroyMutationOptions(options), queryClient);
+    }
+    export const organizationsMembersList = (
+    organizationId: string,
+    params?: OrganizationsMembersListParams,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<PaginatedMembership>(
+      {url: `/api/organizations/${organizationId}/members/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsMembersListQueryKey = (organizationId: string,
+    params?: OrganizationsMembersListParams,) => {
     const queryKey = [
-    `/api/organizations/${organizationId}/members/`
+    `/api/organizations/${organizationId}/members/`, ...(params ? [params] : [])
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsMembersList>>, unknown>;
     }
 
 
-export const getOrganizationsMembersListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export const getOrganizationsMembersListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(organizationId: string,
+    params?: OrganizationsMembersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationsMembersListQueryKey(organizationId);
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsMembersListQueryKey(organizationId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsMembersList>>> = ({ signal }) => organizationsMembersList(organizationId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsMembersList>>> = ({ signal }) => organizationsMembersList(organizationId,params, requestOptions, signal);
 
 
 
@@ -1088,7 +1262,8 @@ export type OrganizationsMembersListQueryError = unknown
 
 
 export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(
- organizationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> & Pick<
+ organizationId: string,
+    params: undefined |  OrganizationsMembersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationsMembersList>>,
           TError,
@@ -1098,7 +1273,8 @@ export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof or
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsMembersList>>, TError> }
 export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> & Pick<
+ organizationId: string,
+    params?: OrganizationsMembersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationsMembersList>>,
           TError,
@@ -1108,15 +1284,17 @@ export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof or
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsMembersList>>, TError> }
 export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ organizationId: string,
+    params?: OrganizationsMembersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsMembersList>>, TError> }
 export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof organizationsMembersList>>, TError = unknown>(
- organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ organizationId: string,
+    params?: OrganizationsMembersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsMembersList>>, TError> } {
 
-  const queryOptions = getOrganizationsMembersListQueryOptions(organizationId,options)
+  const queryOptions = getOrganizationsMembersListQueryOptions(organizationId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsMembersList>>, TError> };
 
@@ -1128,7 +1306,130 @@ export function useOrganizationsMembersList<TData = Awaited<ReturnType<typeof or
 
 
 
-export const organizationsVenuesList = (
+export const organizationsMembersPartialUpdate = (
+    organizationId: string,
+    membershipId: string,
+    patchedMembershipRoleUpdate?: PatchedMembershipRoleUpdate,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<Membership>(
+      {url: `/api/organizations/${organizationId}/members/${membershipId}/`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedMembershipRoleUpdate, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsMembersPartialUpdateMutationKey = () => ['organizationsMembersPartialUpdate'] as const;
+
+export const getOrganizationsMembersPartialUpdateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>, TError,OrganizationsMembersPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>, TError,OrganizationsMembersPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsMembersPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>, OrganizationsMembersPartialUpdateMutationVariables> = (props) => {
+          const {organizationId,membershipId,data} = props ?? {};
+
+          return  organizationsMembersPartialUpdate(organizationId,membershipId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsMembersPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>>
+    export type OrganizationsMembersPartialUpdateMutationBody = PatchedMembershipRoleUpdate | undefined
+    export type OrganizationsMembersPartialUpdateMutationError = unknown
+    export type OrganizationsMembersPartialUpdateMutationVariables = {organizationId: string;membershipId: string;data?: PatchedMembershipRoleUpdate}
+
+    export const useOrganizationsMembersPartialUpdate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>, TError,OrganizationsMembersPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsMembersPartialUpdate>>,
+        TError,
+        OrganizationsMembersPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsMembersPartialUpdateMutationOptions(options), queryClient);
+    }
+    export const organizationsMembersDestroy = (
+    organizationId: string,
+    membershipId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<void>(
+      {url: `/api/organizations/${organizationId}/members/${membershipId}/`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsMembersDestroyMutationKey = () => ['organizationsMembersDestroy'] as const;
+
+export const getOrganizationsMembersDestroyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersDestroy>>, TError,OrganizationsMembersDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersDestroy>>, TError,OrganizationsMembersDestroyMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsMembersDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsMembersDestroy>>, OrganizationsMembersDestroyMutationVariables> = (props) => {
+          const {organizationId,membershipId} = props ?? {};
+
+          return  organizationsMembersDestroy(organizationId,membershipId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsMembersDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsMembersDestroy>>>
+
+    export type OrganizationsMembersDestroyMutationError = unknown
+    export type OrganizationsMembersDestroyMutationVariables = {organizationId: string;membershipId: string}
+
+    export const useOrganizationsMembersDestroy = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsMembersDestroy>>, TError,OrganizationsMembersDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsMembersDestroy>>,
+        TError,
+        OrganizationsMembersDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsMembersDestroyMutationOptions(options), queryClient);
+    }
+    export const organizationsVenuesList = (
     organizationId: string,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
 ) => {
