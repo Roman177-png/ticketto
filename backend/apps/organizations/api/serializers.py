@@ -22,6 +22,10 @@ class MembershipSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField(read_only=True)
 
 
+class MembershipRoleUpdateSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=Membership.Role.choices)
+
+
 class InvitationCreateSerializer(serializers.Serializer):
     email = serializers.EmailField()
     role = serializers.ChoiceField(choices=Membership.Role.choices)
@@ -32,6 +36,8 @@ class InvitationSerializer(serializers.Serializer):
     email = serializers.EmailField(read_only=True)
     role = serializers.ChoiceField(choices=Membership.Role.choices, read_only=True)
     expires_at = serializers.DateTimeField(read_only=True)
+    accepted_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    created_at = serializers.DateTimeField(read_only=True)
 
 
 class InvitationAcceptSerializer(serializers.Serializer):

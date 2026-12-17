@@ -416,6 +416,13 @@
         "operationId": "organizations_events_list",
         "parameters": [
           {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "organization_id",
             "schema": {
@@ -423,6 +430,34 @@
               "format": "uuid"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "tags": ["organizations"],
@@ -436,10 +471,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Event"
-                  }
+                  "$ref": "#/components/schemas/PaginatedEvent"
                 }
               }
             },
@@ -574,7 +606,14 @@
         ],
         "responses": {
           "200": {
-            "description": "No response body"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySummary"
+                }
+              }
+            },
+            "description": ""
           }
         }
       }
@@ -880,6 +919,52 @@
       }
     },
     "/api/organizations/{organization_id}/invitations/": {
+      "get": {
+        "operationId": "organizations_invitations_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": ["organizations"],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedInvitation"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
       "post": {
         "operationId": "organizations_invitations_create",
         "parameters": [
@@ -933,10 +1018,19 @@
         }
       }
     },
-    "/api/organizations/{organization_id}/members/": {
-      "get": {
-        "operationId": "organizations_members_list",
+    "/api/organizations/{organization_id}/invitations/{invitation_id}/": {
+      "delete": {
+        "operationId": "organizations_invitations_destroy",
         "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
           {
             "in": "path",
             "name": "organization_id",
@@ -954,18 +1048,166 @@
           }
         ],
         "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/organizations/{organization_id}/members/": {
+      "get": {
+        "operationId": "organizations_members_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": ["organizations"],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Membership"
-                  }
+                  "$ref": "#/components/schemas/PaginatedMembership"
                 }
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/organizations/{organization_id}/members/{membership_id}/": {
+      "patch": {
+        "operationId": "organizations_members_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": ["organizations"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedMembershipRoleUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedMembershipRoleUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedMembershipRoleUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "organizations_members_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": ["organizations"],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
           }
         }
       }
@@ -1274,6 +1516,10 @@
             "format": "uuid",
             "readOnly": true
           },
+          "venue_name": {
+            "type": "string",
+            "readOnly": true
+          },
           "name": {
             "type": "string",
             "readOnly": true
@@ -1310,7 +1556,8 @@
           "name",
           "starts_at",
           "status",
-          "venue_id"
+          "venue_id",
+          "venue_name"
         ]
       },
       "EventCreate": {
@@ -1363,6 +1610,38 @@
         },
         "required": ["capacity", "name"]
       },
+      "InventorySummary": {
+        "type": "object",
+        "properties": {
+          "seats_total": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "seats_available": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "zones_total": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "zone_capacity_total": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "zone_sold_total": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "seats_available",
+          "seats_total",
+          "zone_capacity_total",
+          "zone_sold_total",
+          "zones_total"
+        ]
+      },
       "Invitation": {
         "type": "object",
         "properties": {
@@ -1388,9 +1667,20 @@
             "type": "string",
             "format": "date-time",
             "readOnly": true
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
         },
-        "required": ["email", "expires_at", "id", "role"]
+        "required": ["accepted_at", "created_at", "email", "expires_at", "id", "role"]
       },
       "InvitationAccept": {
         "type": "object",
@@ -1492,6 +1782,75 @@
         },
         "required": ["name"]
       },
+      "PaginatedEvent": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": ["count", "next", "previous", "results"]
+      },
+      "PaginatedInvitation": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            }
+          }
+        },
+        "required": ["count", "next", "previous", "results"]
+      },
+      "PaginatedMembership": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Membership"
+            }
+          }
+        },
+        "required": ["count", "next", "previous", "results"]
+      },
       "PasswordResetConfirm": {
         "type": "object",
         "properties": {
@@ -1517,6 +1876,14 @@
           }
         },
         "required": ["email"]
+      },
+      "PatchedMembershipRoleUpdate": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum"
+          }
+        }
       },
       "PriceTier": {
         "type": "object",

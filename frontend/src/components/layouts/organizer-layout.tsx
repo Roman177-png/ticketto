@@ -1,5 +1,5 @@
-import { LayoutDashboard, LogOut } from "lucide-react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { CalendarDays, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { Link, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { useAuthStore } from "@/features/auth/stores/auth-store";
 
 export function OrganizerLayout() {
   const navigate = useNavigate();
+  const { organizationId } = useParams<{ organizationId: string }>();
   const user = useAuthStore((state) => state.user);
   const logout = useLogout();
 
@@ -26,8 +27,26 @@ export function OrganizerLayout() {
         </Link>
         <nav className="flex flex-1 flex-col gap-1 text-sm">
           <Link to="/organizer" className="rounded-md px-3 py-2 hover:bg-muted">
-            Events
+            Organizations
           </Link>
+          {organizationId && (
+            <>
+              <Link
+                to={`/organizer/${organizationId}/events`}
+                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted"
+              >
+                <CalendarDays className="size-4" />
+                Events
+              </Link>
+              <Link
+                to={`/organizer/${organizationId}/members`}
+                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted"
+              >
+                <Users className="size-4" />
+                Team
+              </Link>
+            </>
+          )}
         </nav>
         <div className="flex items-center justify-between border-t border-border pt-4">
           <span className="truncate text-sm text-muted-foreground">{user?.email}</span>

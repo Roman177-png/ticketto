@@ -12,4 +12,7 @@ export interface Invitation {
   readonly email: string;
   readonly role: RoleEnum;
   readonly expires_at: string;
+  /** @nullable */
+  readonly accepted_at: string | null;
+  readonly created_at: string;
 }

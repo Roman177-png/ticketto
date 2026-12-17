@@ -81,7 +81,53 @@ def test_member_can_list_events(organization: Organization, event: Event, owner:
     response = _client_for(owner).get(_events_url(organization))
 
     assert response.status_code == 200
-    assert [item["id"] for item in response.data] == [str(event.id)]
+    assert [item["id"] for item in response.data["results"]] == [str(event.id)]
+
+
+@pytest.mark.django_db
+def test_events_can_be_filtered_by_status(
+    organization: Organization, venue: Venue, event: Event, owner: User
+) -> None:
+    other = Event.objects.create(
+        organization=organization,
+        venue=venue,
+        name="Winter Gala",
+        starts_at="2027-12-01T18:00:00Z",
+        ends_at="2027-12-01T21:00:00Z",
+        status=Event.Status.PUBLISHED,
+    )
+
+    response = _client_for(owner).get(_events_url(organization), {"status": "published"})
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.data["results"]] == [str(other.id)]
+
+
+@pytest.mark.django_db
+def test_events_can_be_searched_by_name(
+    organization: Organization, venue: Venue, event: Event, owner: User
+) -> None:
+    Event.objects.create(
+        organization=organization,
+        venue=venue,
+        name="Winter Gala",
+        starts_at="2027-12-01T18:00:00Z",
+        ends_at="2027-12-01T21:00:00Z",
+    )
+
+    response = _client_for(owner).get(_events_url(organization), {"search": "summer"})
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.data["results"]] == [str(event.id)]
+
+
+@pytest.mark.django_db
+def test_events_reject_unknown_ordering_field(
+    organization: Organization, event: Event, owner: User
+) -> None:
+    response = _client_for(owner).get(_events_url(organization), {"ordering": "venue_id"})
+
+    assert response.status_code == 400
 
 
 @pytest.mark.django_db
