@@ -196,6 +196,13 @@ def test_create_price_tier_and_assign_seats_and_zones(
     )
     assert zones_response.status_code == 204
 
+    assignments_response = client.get(f"{base_url}/price-assignments/")
+    assert assignments_response.status_code == 200
+    assigned_seat_ids = {item["seat_id"] for item in assignments_response.data if item["seat_id"]}
+    assigned_zone_ids = {item["zone_id"] for item in assignments_response.data if item["zone_id"]}
+    assert assigned_seat_ids == {str(seat.id)}
+    assert assigned_zone_ids == {str(zone.id)}
+
 
 @pytest.mark.django_db
 def test_price_tier_rejects_invalid_color(
