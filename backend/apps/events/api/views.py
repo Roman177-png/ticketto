@@ -18,6 +18,7 @@ from apps.events.api.serializers import (
     EventSerializer,
     EventTransitionSerializer,
     InventorySummarySerializer,
+    PriceAssignmentSerializer,
     PriceTierCreateSerializer,
     PriceTierSerializer,
     SeatAssignmentSerializer,
@@ -28,6 +29,7 @@ from apps.events.selectors import (
     get_event_for_organization,
     get_price_tier_for_event,
     list_events_for_organization,
+    list_price_assignments_for_event,
     list_price_tiers_for_event,
 )
 from apps.events.services import (
@@ -195,3 +197,13 @@ class EventInventoryView(APIView):
         event = get_event_for_organization(organization=organization, event_id=event_id)
         summary = get_inventory_summary(event=event)
         return Response(InventorySummarySerializer(summary).data)
+
+
+class EventPriceAssignmentsView(APIView):
+    @extend_schema(responses={200: PriceAssignmentSerializer(many=True)})
+    def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+        assignments = list_price_assignments_for_event(event=event)
+        return Response(PriceAssignmentSerializer(assignments, many=True).data)

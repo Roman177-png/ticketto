@@ -11,6 +11,22 @@ class VenueSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField(read_only=True)
 
 
+class SeatSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    label = serializers.CharField(read_only=True)  # type: ignore[assignment]
+    x = serializers.FloatField(read_only=True)
+    y = serializers.FloatField(read_only=True)
+    seat_type = serializers.CharField(read_only=True)
+    row_name = serializers.CharField(source="row.name", read_only=True)
+    section_name = serializers.CharField(source="row.section.name", read_only=True)
+
+
+class GeneralAdmissionZoneSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    capacity = serializers.IntegerField(read_only=True)
+
+
 class VenueCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
     city = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")

@@ -50,7 +50,7 @@ def get_venue_layout(*, venue: Venue) -> dict:
 
 
 def list_seats_for_venue(*, venue: Venue) -> QuerySet[Seat]:
-    return Seat.objects.filter(row__section__venue=venue)
+    return Seat.objects.filter(row__section__venue=venue).select_related("row__section")
 
 
 def list_general_admission_zones_for_venue(*, venue: Venue) -> QuerySet[GeneralAdmissionZone]:

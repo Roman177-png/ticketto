@@ -52,6 +52,12 @@ class ZoneAssignmentSerializer(serializers.Serializer):
     zone_ids = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
 
 
+class PriceAssignmentSerializer(serializers.Serializer):
+    price_tier_id = serializers.UUIDField(read_only=True)
+    seat_id = serializers.UUIDField(read_only=True, allow_null=True)
+    zone_id = serializers.UUIDField(read_only=True, allow_null=True)
+
+
 class InventorySummarySerializer(serializers.Serializer):
     seats_total = serializers.IntegerField(read_only=True)
     seats_available = serializers.IntegerField(read_only=True)
