@@ -8,7 +8,12 @@ from django.utils.text import slugify
 from apps.accounts.models import User
 from apps.common.exceptions import ConflictError, PermissionDeniedError, ValidationError
 from apps.organizations.models import Invitation, Membership, Organization
-from apps.organizations.selectors import get_invitation_by_token, get_membership_for_user
+from apps.organizations.selectors import (
+    get_invitation_by_token,
+    get_invitation_for_organization,
+    get_member_by_id,
+    get_membership_for_user,
+)
 from apps.organizations.tasks import send_invitation_email
 
 INVITATION_LIFETIME = timedelta(days=7)
@@ -79,3 +84,50 @@ def accept_invitation(*, token: str, user: User) -> Membership:
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["accepted_at"])
     return membership
+
+
+def _is_sole_owner(*, membership: Membership) -> bool:
+    if membership.role != Membership.Role.OWNER:
+        return False
+    other_owners = Membership.objects.filter(
+        organization=membership.organization, role=Membership.Role.OWNER
+    ).exclude(id=membership.id)
+    return not other_owners.exists()
+
+
+@transaction.atomic
+def update_member_role(
+    *, organization: Organization, actor: User, membership_id: str, role: str
+) -> Membership:
+    require_managing_role(organization=organization, user=actor)
+    if role not in Membership.Role.values:
+        raise ValidationError(f"Unknown role {role!r}.")
+
+    membership = get_member_by_id(organization=organization, membership_id=membership_id)
+    if membership.role == Membership.Role.OWNER and role != Membership.Role.OWNER:
+        if _is_sole_owner(membership=membership):
+            raise ConflictError("An organization must keep at least one owner.")
+
+    membership.role = role
+    membership.save(update_fields=["role"])
+    return membership
+
+
+@transaction.atomic
+def remove_member(*, organization: Organization, actor: User, membership_id: str) -> None:
+    require_managing_role(organization=organization, user=actor)
+    membership = get_member_by_id(organization=organization, membership_id=membership_id)
+    if _is_sole_owner(membership=membership):
+        raise ConflictError("An organization must keep at least one owner.")
+    membership.delete()
+
+
+@transaction.atomic
+def revoke_invitation(*, organization: Organization, actor: User, invitation_id: str) -> None:
+    require_managing_role(organization=organization, user=actor)
+    invitation = get_invitation_for_organization(
+        organization=organization, invitation_id=invitation_id
+    )
+    if invitation.accepted_at is not None:
+        raise ConflictError("This invitation was already accepted.")
+    invitation.delete()

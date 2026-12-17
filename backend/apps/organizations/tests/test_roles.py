@@ -71,4 +71,4 @@ def test_scanner_can_still_view_members(organization: Organization, owner: User)
     response = _client_for(scanner).get(f"/api/organizations/{organization.id}/members/")
 
     assert response.status_code == 200
-    assert len(response.data) == 2
+    assert response.data["count"] == 2

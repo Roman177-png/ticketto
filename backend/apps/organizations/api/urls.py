@@ -2,7 +2,9 @@ from django.urls import path
 
 from apps.organizations.api.views import (
     InvitationAcceptView,
-    InvitationCreateView,
+    InvitationDetailView,
+    InvitationListCreateView,
+    MembershipDetailView,
     MembershipListView,
     OrganizationDetailView,
     OrganizationListCreateView,
@@ -22,8 +24,18 @@ urlpatterns = [
         name="organizations-members",
     ),
     path(
+        "<uuid:organization_id>/members/<uuid:membership_id>/",
+        MembershipDetailView.as_view(),
+        name="organizations-member-detail",
+    ),
+    path(
         "<uuid:organization_id>/invitations/",
-        InvitationCreateView.as_view(),
+        InvitationListCreateView.as_view(),
         name="organizations-invitations",
+    ),
+    path(
+        "<uuid:organization_id>/invitations/<uuid:invitation_id>/",
+        InvitationDetailView.as_view(),
+        name="organizations-invitation-detail",
     ),
 ]
