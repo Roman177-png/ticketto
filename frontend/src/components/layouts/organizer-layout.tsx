@@ -1,4 +1,4 @@
-import { CalendarDays, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, MapPin, Users } from "lucide-react";
 import { Link, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -37,6 +37,13 @@ export function OrganizerLayout() {
               >
                 <CalendarDays className="size-4" />
                 Events
+              </Link>
+              <Link
+                to={`/organizer/${organizationId}/venues`}
+                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted"
+              >
+                <MapPin className="size-4" />
+                Venues
               </Link>
               <Link
                 to={`/organizer/${organizationId}/members`}

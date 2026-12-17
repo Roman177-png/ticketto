@@ -9,10 +9,13 @@ import { LoginPage } from "@/features/auth/routes/login-page";
 import { RegisterPage } from "@/features/auth/routes/register-page";
 import { HomePage } from "@/features/home/routes/home-page";
 import { EventDetailPage } from "@/features/organizer/routes/event-detail-page";
+import { EventSeatMapPage } from "@/features/organizer/routes/event-seat-map-page";
 import { EventsListPage } from "@/features/organizer/routes/events-list-page";
 import { MembersPage } from "@/features/organizer/routes/members-page";
 import { OrganizationsPage } from "@/features/organizer/routes/organizations-page";
+import { VenuesPage } from "@/features/organizer/routes/venues-page";
 import { ScannerHomePage } from "@/features/scanner/routes/scanner-home-page";
+import { VenueLayoutEditorPage } from "@/features/venue-editor/routes/venue-layout-editor-page";
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +42,9 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="events" replace /> },
               { path: "events", element: <EventsListPage /> },
               { path: "events/:eventId", element: <EventDetailPage /> },
+              { path: "events/:eventId/seat-map", element: <EventSeatMapPage /> },
+              { path: "venues", element: <VenuesPage /> },
+              { path: "venues/:venueId/layout", element: <VenueLayoutEditorPage /> },
               { path: "members", element: <MembersPage /> },
             ],
           },

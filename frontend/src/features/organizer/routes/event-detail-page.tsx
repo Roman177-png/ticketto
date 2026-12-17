@@ -5,6 +5,7 @@ import {
   useOrganizationsEventsPriceTiersList,
   useOrganizationsEventsRetrieve,
 } from "@/api/generated/organizations/organizations";
+import { Button } from "@/components/ui/button";
 import { CreatePriceTierDialog } from "@/features/organizer/components/create-price-tier-dialog";
 import { EventStatusBadge } from "@/features/organizer/components/event-status-badge";
 import { EventTransitionButtons } from "@/features/organizer/components/event-transition-buttons";
@@ -66,7 +67,14 @@ export function EventDetailPage() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold">Price tiers</h2>
-          <CreatePriceTierDialog organizationId={organizationId!} eventId={eventId!} />
+          <div className="flex items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link to={`/organizer/${organizationId}/events/${eventId}/seat-map`}>
+                Seat map
+              </Link>
+            </Button>
+            <CreatePriceTierDialog organizationId={organizationId!} eventId={eventId!} />
+          </div>
         </div>
 
         {priceTiers.data?.length === 0 && (
