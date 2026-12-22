@@ -1,3 +1,5 @@
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 
 from apps.common.models import BaseModel
@@ -14,13 +16,25 @@ class Event(BaseModel):
         FINISHED = "finished", "Finished"
         CANCELLED = "cancelled", "Cancelled"
 
+    class Category(models.TextChoices):
+        CONCERT = "concert", "Concert"
+        THEATER = "theater", "Theater"
+        SPORTS = "sports", "Sports"
+        CONFERENCE = "conference", "Conference"
+        FESTIVAL = "festival", "Festival"
+        OTHER = "other", "Other"
+
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="events")
     venue = models.ForeignKey(Venue, on_delete=models.PROTECT, related_name="events")
     name = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default="")
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     max_tickets_per_person = models.PositiveIntegerField(null=True, blank=True)
+    # Maintained by a DB trigger (see migration 0002), not by application code.
+    search_vector = SearchVectorField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [
@@ -28,6 +42,10 @@ class Event(BaseModel):
                 condition=models.Q(ends_at__gt=models.F("starts_at")),
                 name="event_ends_after_starts",
             ),
+        ]
+        indexes = [
+            GinIndex(fields=["search_vector"], name="event_search_vector_gin"),
+            GinIndex(fields=["name"], name="event_name_trgm_gin", opclasses=["gin_trgm_ops"]),
         ]
 
     def __str__(self) -> str:

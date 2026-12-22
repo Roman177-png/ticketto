@@ -2,8 +2,10 @@ from datetime import datetime
 
 from django.db import transaction
 
+from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, ValidationError
 from apps.common.money import Money
+from apps.events.events import EventCatalogChanged
 from apps.events.models import Event, PriceAssignment, PriceTier
 from apps.organizations.models import Organization
 from apps.venues.models import GeneralAdmissionZone, Seat, Venue
@@ -25,6 +27,8 @@ def create_event(
     name: str,
     starts_at: datetime,
     ends_at: datetime,
+    description: str = "",
+    category: str = Event.Category.OTHER,
     max_tickets_per_person: int | None = None,
 ) -> Event:
     if ends_at <= starts_at:
@@ -36,6 +40,8 @@ def create_event(
         organization=organization,
         venue=venue,
         name=name,
+        description=description,
+        category=category,
         starts_at=starts_at,
         ends_at=ends_at,
         max_tickets_per_person=max_tickets_per_person,
@@ -43,13 +49,15 @@ def create_event(
 
 
 def create_price_tier(*, event: Event, name: str, price: Money, color: str) -> PriceTier:
-    return PriceTier.objects.create(
+    price_tier = PriceTier.objects.create(
         event=event,
         name=name,
         price_amount=price.amount,
         price_currency=price.currency,
         color=color,
     )
+    transaction.on_commit(lambda: dispatch(EventCatalogChanged(event_id=event.id)))
+    return price_tier
 
 
 def assign_seats_to_tier(*, price_tier: PriceTier, seats: list[Seat]) -> list[PriceAssignment]:
@@ -91,4 +99,5 @@ def transition_event(*, event: Event, to_status: str) -> Event:
 
         transaction.on_commit(lambda: generate_event_inventory_task.delay(str(event.id)))
 
+    transaction.on_commit(lambda: dispatch(EventCatalogChanged(event_id=event.id)))
     return event
