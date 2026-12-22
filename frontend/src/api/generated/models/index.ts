@@ -7,6 +7,8 @@
  */
 
 export * from './accessToken';
+export * from './catalogEventsListParams';
+export * from './categoryEnum';
 export * from './event';
 export * from './eventCreate';
 export * from './eventTransition';
@@ -29,12 +31,16 @@ export * from './organizationsMembersRetrieveParams';
 export * from './paginatedEvent';
 export * from './paginatedInvitation';
 export * from './paginatedMembership';
+export * from './paginatedPublicEventList';
 export * from './passwordResetConfirm';
 export * from './passwordResetRequest';
 export * from './patchedMembershipRoleUpdate';
 export * from './priceAssignment';
 export * from './priceTier';
 export * from './priceTierCreate';
+export * from './publicEventDetail';
+export * from './publicEventList';
+export * from './publicPriceTier';
 export * from './register';
 export * from './roleEnum';
 export * from './rowInput';

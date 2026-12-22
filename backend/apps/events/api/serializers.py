@@ -8,6 +8,8 @@ class EventSerializer(serializers.Serializer):
     venue_id = serializers.UUIDField(read_only=True)
     venue_name = serializers.CharField(source="venue.name", read_only=True)
     name = serializers.CharField(read_only=True)
+    description = serializers.CharField(read_only=True)
+    category = serializers.CharField(read_only=True)
     starts_at = serializers.DateTimeField(read_only=True)
     ends_at = serializers.DateTimeField(read_only=True)
     status = serializers.CharField(read_only=True)
@@ -18,6 +20,8 @@ class EventSerializer(serializers.Serializer):
 class EventCreateSerializer(serializers.Serializer):
     venue_id = serializers.UUIDField()
     name = serializers.CharField(max_length=200)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    category = serializers.ChoiceField(choices=Event.Category.choices, default=Event.Category.OTHER)
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     max_tickets_per_person = serializers.IntegerField(
