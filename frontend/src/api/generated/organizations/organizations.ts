@@ -28,6 +28,7 @@ import type {
   Event,
   EventCreate,
   EventTransition,
+  GeneralAdmissionZone,
   InventorySummary,
   Invitation,
   InvitationAccept,
@@ -42,8 +43,10 @@ import type {
   PaginatedInvitation,
   PaginatedMembership,
   PatchedMembershipRoleUpdate,
+  PriceAssignment,
   PriceTier,
   PriceTierCreate,
+  Seat,
   SeatAssignment,
   Venue,
   VenueCreate,
@@ -640,6 +643,99 @@ export function useOrganizationsEventsInventoryRetrieve<TData = Awaited<ReturnTy
   const queryOptions = getOrganizationsEventsInventoryRetrieveQueryOptions(organizationId,eventId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsInventoryRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsEventsPriceAssignmentsList = (
+    organizationId: string,
+    eventId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<PriceAssignment[]>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/price-assignments/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsEventsPriceAssignmentsListQueryKey = (organizationId: string,
+    eventId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/events/${eventId}/price-assignments/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, unknown>;
+    }
+
+
+export const getOrganizationsEventsPriceAssignmentsListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError = unknown>(organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsEventsPriceAssignmentsListQueryKey(organizationId,eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>> = ({ signal }) => organizationsEventsPriceAssignmentsList(organizationId,eventId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined && eventId !== null && eventId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> }
+}
+
+export type OrganizationsEventsPriceAssignmentsListQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>>
+export type OrganizationsEventsPriceAssignmentsListQueryError = unknown
+
+
+export function useOrganizationsEventsPriceAssignmentsList<TData = Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> }
+export function useOrganizationsEventsPriceAssignmentsList<TData = Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> }
+export function useOrganizationsEventsPriceAssignmentsList<TData = Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> }
+export function useOrganizationsEventsPriceAssignmentsList<TData = Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> } {
+
+  const queryOptions = getOrganizationsEventsPriceAssignmentsListQueryOptions(organizationId,eventId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsPriceAssignmentsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1826,7 +1922,193 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOrganizationsVenuesLayoutCreateMutationOptions(options), queryClient);
     }
-    export const organizationsInvitationsAcceptCreate = (
+    export const organizationsVenuesSeatsList = (
+    organizationId: string,
+    venueId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<Seat[]>(
+      {url: `/api/organizations/${organizationId}/venues/${venueId}/seats/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsVenuesSeatsListQueryKey = (organizationId: string,
+    venueId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/venues/${venueId}/seats/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, unknown>;
+    }
+
+
+export const getOrganizationsVenuesSeatsListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError = unknown>(organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsVenuesSeatsListQueryKey(organizationId,venueId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>> = ({ signal }) => organizationsVenuesSeatsList(organizationId,venueId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined && venueId !== null && venueId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> }
+}
+
+export type OrganizationsVenuesSeatsListQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>>
+export type OrganizationsVenuesSeatsListQueryError = unknown
+
+
+export function useOrganizationsVenuesSeatsList<TData = Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsVenuesSeatsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsVenuesSeatsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> }
+export function useOrganizationsVenuesSeatsList<TData = Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsVenuesSeatsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsVenuesSeatsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> }
+export function useOrganizationsVenuesSeatsList<TData = Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> }
+export function useOrganizationsVenuesSeatsList<TData = Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> } {
+
+  const queryOptions = getOrganizationsVenuesSeatsListQueryOptions(organizationId,venueId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesSeatsList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsVenuesZonesList = (
+    organizationId: string,
+    venueId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<GeneralAdmissionZone[]>(
+      {url: `/api/organizations/${organizationId}/venues/${venueId}/zones/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsVenuesZonesListQueryKey = (organizationId: string,
+    venueId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/venues/${venueId}/zones/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, unknown>;
+    }
+
+
+export const getOrganizationsVenuesZonesListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError = unknown>(organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsVenuesZonesListQueryKey(organizationId,venueId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsVenuesZonesList>>> = ({ signal }) => organizationsVenuesZonesList(organizationId,venueId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined && venueId !== null && venueId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> }
+}
+
+export type OrganizationsVenuesZonesListQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsVenuesZonesList>>>
+export type OrganizationsVenuesZonesListQueryError = unknown
+
+
+export function useOrganizationsVenuesZonesList<TData = Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsVenuesZonesList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsVenuesZonesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> }
+export function useOrganizationsVenuesZonesList<TData = Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsVenuesZonesList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsVenuesZonesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> }
+export function useOrganizationsVenuesZonesList<TData = Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> }
+export function useOrganizationsVenuesZonesList<TData = Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError = unknown>(
+ organizationId: string,
+    venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> } {
+
+  const queryOptions = getOrganizationsVenuesZonesListQueryOptions(organizationId,venueId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsVenuesZonesList>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsInvitationsAcceptCreate = (
     invitationAccept: InvitationAccept,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
 ) => {

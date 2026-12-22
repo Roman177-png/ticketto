@@ -6,6 +6,7 @@ from apps.accounts.services import register_user
 from apps.organizations.models import Membership, Organization
 from apps.organizations.services import accept_invitation, invite_member
 from apps.venues.models import Venue
+from apps.venues.services import import_venue_layout
 
 
 def _client_for(user: User) -> APIClient:
@@ -107,3 +108,51 @@ def test_owner_can_create_venue(organization: Organization, owner: User) -> None
 
     assert response.status_code == 201
     assert response.data["name"] == "New Hall"
+
+
+@pytest.mark.django_db
+def test_member_can_list_seats_with_real_ids(
+    organization: Organization, venue: Venue, owner: User
+) -> None:
+    import_venue_layout(
+        venue=venue,
+        sections=[
+            {
+                "name": "A",
+                "rows": [
+                    {
+                        "name": "1",
+                        "seats": [
+                            {"label": "1", "x": 0.0, "y": 0.0, "seat_type": "standard"},
+                        ],
+                    },
+                ],
+            }
+        ],
+        general_admission_zones=[{"name": "Lawn", "capacity": 50}],
+    )
+
+    seats_response = _client_for(owner).get(
+        f"/api/organizations/{organization.id}/venues/{venue.id}/seats/"
+    )
+    zones_response = _client_for(owner).get(
+        f"/api/organizations/{organization.id}/venues/{venue.id}/zones/"
+    )
+
+    assert seats_response.status_code == 200
+    assert seats_response.data[0]["label"] == "1"
+    assert seats_response.data[0]["row_name"] == "1"
+    assert seats_response.data[0]["section_name"] == "A"
+    assert zones_response.status_code == 200
+    assert zones_response.data[0]["name"] == "Lawn"
+
+
+@pytest.mark.django_db
+def test_seats_not_visible_to_outsider(
+    organization: Organization, venue: Venue, outsider: User
+) -> None:
+    response = _client_for(outsider).get(
+        f"/api/organizations/{organization.id}/venues/{venue.id}/seats/"
+    )
+
+    assert response.status_code == 404

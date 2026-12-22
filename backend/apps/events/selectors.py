@@ -3,7 +3,7 @@ import uuid
 from django.db.models import QuerySet
 
 from apps.common.exceptions import NotFoundError
-from apps.events.models import Event, PriceTier
+from apps.events.models import Event, PriceAssignment, PriceTier
 from apps.organizations.models import Organization
 
 EVENT_ORDERING_FIELDS = ("name", "starts_at", "status", "created_at")
@@ -46,3 +46,7 @@ def get_price_tier_for_event(*, event: Event, price_tier_id: uuid.UUID | str) ->
     if price_tier is None:
         raise NotFoundError("Price tier not found.")
     return price_tier
+
+
+def list_price_assignments_for_event(*, event: Event) -> QuerySet[PriceAssignment]:
+    return PriceAssignment.objects.filter(event=event).select_related("price_tier")

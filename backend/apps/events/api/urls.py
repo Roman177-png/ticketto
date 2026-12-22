@@ -4,6 +4,7 @@ from apps.events.api.views import (
     EventDetailView,
     EventInventoryView,
     EventListCreateView,
+    EventPriceAssignmentsView,
     EventTransitionView,
     PriceTierListCreateView,
     PriceTierSeatsView,
@@ -15,6 +16,11 @@ urlpatterns = [
     path("<uuid:event_id>/", EventDetailView.as_view(), name="events-detail"),
     path("<uuid:event_id>/transition/", EventTransitionView.as_view(), name="events-transition"),
     path("<uuid:event_id>/inventory/", EventInventoryView.as_view(), name="events-inventory"),
+    path(
+        "<uuid:event_id>/price-assignments/",
+        EventPriceAssignmentsView.as_view(),
+        name="events-price-assignments",
+    ),
     path(
         "<uuid:event_id>/price-tiers/",
         PriceTierListCreateView.as_view(),
