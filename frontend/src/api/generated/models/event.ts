@@ -11,6 +11,8 @@ export interface Event {
   readonly venue_id: string;
   readonly venue_name: string;
   readonly name: string;
+  readonly description: string;
+  readonly category: string;
   readonly starts_at: string;
   readonly ends_at: string;
   readonly status: string;

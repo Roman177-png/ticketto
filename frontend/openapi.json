@@ -292,6 +292,134 @@
                 }
             }
         },
+        "/api/catalog/events/": {
+            "get": {
+                "operationId": "catalog_events_list",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "category",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "city",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "date_from",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "date_to",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "max_price",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "min_price",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPublicEventList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/catalog/events/{event_id}/": {
+            "get": {
+                "operationId": "catalog_events_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "event_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicEventDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/health/live/": {
             "get": {
                 "operationId": "health_live_retrieve",
@@ -1717,6 +1845,18 @@
                     "access"
                 ]
             },
+            "CategoryEnum": {
+                "enum": [
+                    "concert",
+                    "theater",
+                    "sports",
+                    "conference",
+                    "festival",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `concert` - Concert\n* `theater` - Theater\n* `sports` - Sports\n* `conference` - Conference\n* `festival` - Festival\n* `other` - Other"
+            },
             "Event": {
                 "type": "object",
                 "properties": {
@@ -1735,6 +1875,14 @@
                         "readOnly": true
                     },
                     "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "category": {
                         "type": "string",
                         "readOnly": true
                     },
@@ -1763,7 +1911,9 @@
                     }
                 },
                 "required": [
+                    "category",
                     "created_at",
+                    "description",
                     "ends_at",
                     "id",
                     "max_tickets_per_person",
@@ -1784,6 +1934,18 @@
                     "name": {
                         "type": "string",
                         "maxLength": 200
+                    },
+                    "description": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "category": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CategoryEnum"
+                            }
+                        ],
+                        "default": "other"
                     },
                     "starts_at": {
                         "type": "string",
@@ -2141,6 +2303,34 @@
                     "results"
                 ]
             },
+            "PaginatedPublicEventList": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicEventList"
+                        }
+                    }
+                },
+                "required": [
+                    "count",
+                    "next",
+                    "previous",
+                    "results"
+                ]
+            },
             "PasswordResetConfirm": {
                 "type": "object",
                 "properties": {
@@ -2268,6 +2458,164 @@
                 },
                 "required": [
                     "color",
+                    "name",
+                    "price_amount",
+                    "price_currency"
+                ]
+            },
+            "PublicEventDetail": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "category": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "venue_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "venue_city": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "price_tiers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicPriceTier"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "category",
+                    "description",
+                    "ends_at",
+                    "id",
+                    "name",
+                    "price_tiers",
+                    "starts_at",
+                    "status",
+                    "venue_city",
+                    "venue_name"
+                ]
+            },
+            "PublicEventList": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "category": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "venue_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "venue_city": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "min_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "max_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "category",
+                    "id",
+                    "max_price",
+                    "min_price",
+                    "name",
+                    "starts_at",
+                    "status",
+                    "venue_city",
+                    "venue_name"
+                ]
+            },
+            "PublicPriceTier": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "price_amount": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$",
+                        "readOnly": true
+                    },
+                    "price_currency": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "color": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "color",
+                    "id",
                     "name",
                     "price_amount",
                     "price_currency"

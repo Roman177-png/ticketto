@@ -5,11 +5,14 @@
  * Reserved-seating ticketing platform.
  * OpenAPI spec version: 0.1.0
  */
+import type { CategoryEnum } from './categoryEnum';
 
 export interface EventCreate {
   venue_id: string;
   /** @maxLength 200 */
   name: string;
+  description?: string;
+  category?: CategoryEnum;
   starts_at: string;
   ends_at: string;
   /**
