@@ -7,6 +7,8 @@ import { ProtectedRoute } from "@/app/protected-route";
 import { RouteError } from "@/app/route-error";
 import { LoginPage } from "@/features/auth/routes/login-page";
 import { RegisterPage } from "@/features/auth/routes/register-page";
+import { EventDetailPage as PublicEventDetailPage } from "@/features/catalog/routes/event-detail-page";
+import { EventsListPage as PublicEventsListPage } from "@/features/catalog/routes/events-list-page";
 import { HomePage } from "@/features/home/routes/home-page";
 import { EventDetailPage } from "@/features/organizer/routes/event-detail-page";
 import { EventSeatMapPage } from "@/features/organizer/routes/event-seat-map-page";
@@ -23,6 +25,8 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "events", element: <PublicEventsListPage /> },
+      { path: "events/:eventId", element: <PublicEventDetailPage /> },
       { path: "login", element: <LoginPage /> },
       { path: "register", element: <RegisterPage /> },
     ],
