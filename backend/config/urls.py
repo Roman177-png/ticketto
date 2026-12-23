@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/organizations/<uuid:organization_id>/venues/", include("apps.venues.api.urls")),
     path("api/organizations/<uuid:organization_id>/events/", include("apps.events.api.urls")),
     path("api/catalog/events/", include("apps.catalog.api.urls")),
+    path("api/events/", include("apps.inventory.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

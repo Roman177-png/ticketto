@@ -30,3 +30,13 @@ class PermissionDeniedError(DomainError):
     status_code = 403
     title = "Permission denied"
     code = "permission_denied"
+
+
+class SeatUnavailableError(ConflictError):
+    title = "Seat unavailable"
+    code = "seat_unavailable"
+
+
+class MaxTicketsExceededError(ConflictError):
+    title = "Ticket limit exceeded"
+    code = "max_tickets_exceeded"

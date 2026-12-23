@@ -5,7 +5,8 @@ import pytest
 from apps.accounts.models import User
 from apps.accounts.services import register_user
 from apps.events.models import Event
-from apps.events.services import create_event
+from apps.events.services import create_event, transition_event
+from apps.inventory.services import generate_event_inventory
 from apps.organizations.models import Organization
 from apps.organizations.services import create_organization
 from apps.venues.models import Venue
@@ -15,6 +16,11 @@ from apps.venues.services import create_venue, import_venue_layout
 @pytest.fixture
 def owner() -> User:
     return register_user(email="owner@example.com", password="a-strong-password-1")
+
+
+@pytest.fixture
+def buyer() -> User:
+    return register_user(email="buyer@example.com", password="a-strong-password-1")
 
 
 @pytest.fixture
@@ -56,3 +62,11 @@ def event(organization: Organization, venue: Venue) -> Event:
         starts_at=starts_at,
         ends_at=starts_at + timedelta(hours=3),
     )
+
+
+@pytest.fixture
+def on_sale_event(event: Event) -> Event:
+    transition_event(event=event, to_status=Event.Status.PUBLISHED)
+    event = transition_event(event=event, to_status=Event.Status.ON_SALE)
+    generate_event_inventory(event=event)
+    return event
