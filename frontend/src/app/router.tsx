@@ -27,10 +27,10 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: "events", element: <PublicEventsListPage /> },
       { path: "events/:eventId", element: <PublicEventDetailPage /> },
-      { path: "login", element: <LoginPage /> },
-      { path: "register", element: <RegisterPage /> },
     ],
   },
+  { path: "login", element: <LoginPage />, errorElement: <RouteError /> },
+  { path: "register", element: <RegisterPage />, errorElement: <RouteError /> },
   {
     element: <ProtectedRoute />,
     errorElement: <RouteError />,

@@ -35,7 +35,7 @@ export function CreatePriceTierDialog({ organizationId, eventId }: CreatePriceTi
     formState: { errors },
   } = useForm<CreatePriceTierInput>({
     resolver: zodResolver(createPriceTierSchema),
-    defaultValues: { price_currency: "USD", color: "#4f46e5" },
+    defaultValues: { price_currency: "USD", color: "#c2540f" },
   });
   const createPriceTier = useOrganizationsEventsPriceTiersCreate();
 

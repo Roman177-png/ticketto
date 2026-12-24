@@ -28,7 +28,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-2xl">Something went wrong</h1>
+        <p className="font-display text-7xl font-bold text-primary">&times;</p>
+        <h1 className="font-display text-2xl font-semibold">Something went wrong</h1>
         <p className="text-muted-foreground">
           An unexpected error occurred. Try reloading the page.
         </p>
