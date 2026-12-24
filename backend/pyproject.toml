@@ -33,6 +33,7 @@ dev = [
     "pytest-django>=4.9",
     "factory-boy>=3.3",
     "pre-commit>=4.0",
+    "daphne>=4.1",
 ]
 
 [tool.ruff]

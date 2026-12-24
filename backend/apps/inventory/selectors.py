@@ -4,7 +4,7 @@ from django.db.models import QuerySet
 
 from apps.accounts.models import User
 from apps.common.exceptions import NotFoundError
-from apps.events.models import Event
+from apps.events.models import Event, PriceAssignment
 from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
 
 
@@ -37,3 +37,36 @@ def get_seat_hold_for_user(*, event: Event, hold_id: uuid.UUID | str, user: User
 
 def list_seat_ids_for_hold(*, hold: SeatHold) -> list[uuid.UUID]:
     return list(EventSeat.objects.filter(hold=hold).values_list("seat_id", flat=True))
+
+
+def list_public_seat_map(*, event: Event) -> list[dict]:
+    event_seats = EventSeat.objects.filter(event=event).select_related("seat__row__section")
+    assignment_by_seat_id = {
+        assignment.seat_id: assignment
+        for assignment in PriceAssignment.objects.filter(
+            event=event, seat_id__isnull=False
+        ).select_related("price_tier")
+    }
+
+    entries = []
+    for event_seat in event_seats:
+        seat = event_seat.seat
+        assignment = assignment_by_seat_id.get(seat.id)
+        tier = assignment.price_tier if assignment else None
+        entries.append(
+            {
+                "seat_id": seat.id,
+                "x": seat.x,
+                "y": seat.y,
+                "label": seat.label,
+                "row_name": seat.row.name,
+                "section_name": seat.row.section.name,
+                "status": event_seat.status,
+                "price_tier_id": tier.id if tier else None,
+                "price_tier_name": tier.name if tier else None,
+                "price_tier_color": tier.color if tier else None,
+                "price_amount": tier.price_amount if tier else None,
+                "price_currency": tier.price_currency if tier else None,
+            }
+        )
+    return entries

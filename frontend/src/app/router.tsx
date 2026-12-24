@@ -9,6 +9,7 @@ import { LoginPage } from "@/features/auth/routes/login-page";
 import { RegisterPage } from "@/features/auth/routes/register-page";
 import { EventDetailPage as PublicEventDetailPage } from "@/features/catalog/routes/event-detail-page";
 import { EventsListPage as PublicEventsListPage } from "@/features/catalog/routes/events-list-page";
+import { SeatMapPage } from "@/features/seat-map/routes/seat-map-page";
 import { HomePage } from "@/features/home/routes/home-page";
 import { EventDetailPage } from "@/features/organizer/routes/event-detail-page";
 import { EventSeatMapPage } from "@/features/organizer/routes/event-seat-map-page";
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
   },
   { path: "login", element: <LoginPage />, errorElement: <RouteError /> },
   { path: "register", element: <RegisterPage />, errorElement: <RouteError /> },
+  { path: "events/:eventId/seats", element: <SeatMapPage />, errorElement: <RouteError /> },
   {
     element: <ProtectedRoute />,
     errorElement: <RouteError />,
