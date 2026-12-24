@@ -6,8 +6,10 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, MaxTicketsExceededError, SeatUnavailableError
 from apps.events.models import Event
+from apps.inventory.events import EventSeatsChanged, SeatStatus
 from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
 from apps.venues.selectors import list_general_admission_zones_for_venue, list_seats_for_venue
 
@@ -120,6 +122,17 @@ def hold_seats(
     EventSeat.objects.filter(id__in=[event_seat.id for event_seat in event_seats]).update(
         status=EventSeat.Status.HELD, hold=hold
     )
+    transaction.on_commit(
+        lambda: dispatch(
+            EventSeatsChanged(
+                event_id=event.id,
+                seats=[
+                    SeatStatus(seat_id=event_seat.seat_id, status=EventSeat.Status.HELD)
+                    for event_seat in event_seats
+                ],
+            )
+        )
+    )
     return hold
 
 
@@ -145,9 +158,11 @@ def release_hold(*, hold: SeatHold, user: User) -> SeatHold:
         raise ConflictError("This hold does not belong to you.")
 
     if hold.status == SeatHold.Status.ACTIVE:
+        seat_ids = list(EventSeat.objects.filter(hold=hold).values_list("seat_id", flat=True))
         hold.status = SeatHold.Status.RELEASED
         hold.save(update_fields=["status"])
         EventSeat.objects.filter(hold=hold).update(status=EventSeat.Status.AVAILABLE, hold=None)
+        _dispatch_seats_changed_on_commit(event_id=hold.event_id, seat_ids=seat_ids)
     return hold
 
 
@@ -164,7 +179,24 @@ def release_expired_holds() -> int:
             hold = SeatHold.objects.select_for_update().filter(id=hold_id).first()
             if hold is None or hold.status != SeatHold.Status.ACTIVE:
                 continue
+            seat_ids = list(EventSeat.objects.filter(hold=hold).values_list("seat_id", flat=True))
             hold.status = SeatHold.Status.EXPIRED
             hold.save(update_fields=["status"])
             EventSeat.objects.filter(hold=hold).update(status=EventSeat.Status.AVAILABLE, hold=None)
+            _dispatch_seats_changed_on_commit(event_id=hold.event_id, seat_ids=seat_ids)
     return len(expired_ids)
+
+
+def _dispatch_seats_changed_on_commit(*, event_id: uuid.UUID, seat_ids: list[uuid.UUID]) -> None:
+    def on_commit() -> None:
+        dispatch(
+            EventSeatsChanged(
+                event_id=event_id,
+                seats=[
+                    SeatStatus(seat_id=seat_id, status=EventSeat.Status.AVAILABLE)
+                    for seat_id in seat_ids
+                ],
+            )
+        )
+
+    transaction.on_commit(on_commit)

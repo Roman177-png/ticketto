@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.postgres",
+    "channels",
     "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
@@ -34,6 +35,7 @@ INSTALLED_APPS = [
     "apps.events",
     "apps.catalog",
     "apps.inventory",
+    "apps.realtime",
     "apps.orders",
     "apps.payments",
     "apps.tickets",
@@ -91,11 +93,19 @@ DATABASES = {
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 CACHE_REDIS_URL = env("CACHE_REDIS_URL", default="redis://localhost:6379/1")
+CHANNEL_REDIS_URL = env("CHANNEL_REDIS_URL", default="redis://localhost:6379/2")
 
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
         "LOCATION": CACHE_REDIS_URL,
+    }
+}
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [CHANNEL_REDIS_URL]},
     }
 }
 
