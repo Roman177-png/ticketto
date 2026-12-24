@@ -16,6 +16,12 @@ export default defineConfig({
       "@": path.resolve(rootDir, "./src"),
     },
   },
+  server: {
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
+  },
   test: {
     environment: "jsdom",
     environmentOptions: {
