@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { useCatalogEventsRetrieve } from "@/api/generated/catalog/catalog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { categoryLabel } from "@/features/catalog/lib/categories";
 
 export function EventDetailPage() {
@@ -68,7 +69,14 @@ export function EventDetailPage() {
         )}
 
         <div className="mt-10 flex flex-col gap-3">
-          <h2 className="font-display text-xl font-semibold">Tickets</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-semibold">Tickets</h2>
+            {data.status !== "sold_out" && (
+              <Button asChild>
+                <Link to={`/events/${data.id}/seats`}>Select seats</Link>
+              </Button>
+            )}
+          </div>
           {data.price_tiers.length === 0 && (
             <p className="text-muted-foreground">Pricing isn&apos;t available yet.</p>
           )}
