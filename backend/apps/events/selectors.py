@@ -1,6 +1,7 @@
 import uuid
 from datetime import date
 from decimal import Decimal
+from typing import cast
 
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import connection
@@ -56,6 +57,15 @@ def get_price_tier_for_event(*, event: Event, price_tier_id: uuid.UUID | str) ->
 
 def list_price_assignments_for_event(*, event: Event) -> QuerySet[PriceAssignment]:
     return PriceAssignment.objects.filter(event=event).select_related("price_tier")
+
+
+def get_price_assignments_for_seats(
+    *, event: Event, seat_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, PriceAssignment]:
+    assignments = PriceAssignment.objects.filter(event=event, seat_id__in=seat_ids).select_related(
+        "price_tier"
+    )
+    return {cast(uuid.UUID, assignment.seat_id): assignment for assignment in assignments}
 
 
 def search_public_events(

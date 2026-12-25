@@ -35,6 +35,13 @@ def get_seat_hold_for_user(*, event: Event, hold_id: uuid.UUID | str, user: User
     return hold
 
 
+def get_seat_hold_for_user_by_id(*, hold_id: uuid.UUID | str, user: User) -> SeatHold:
+    hold = SeatHold.objects.filter(id=hold_id, user=user).select_related("event").first()
+    if hold is None:
+        raise NotFoundError("Seat hold not found.")
+    return hold
+
+
 def list_seat_ids_for_hold(*, hold: SeatHold) -> list[uuid.UUID]:
     return list(EventSeat.objects.filter(hold=hold).values_list("seat_id", flat=True))
 
