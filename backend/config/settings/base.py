@@ -131,6 +131,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "inventory.release_expired_holds",
         "schedule": 60.0,
     },
+    "expire-stale-orders": {
+        "task": "orders.expire_stale_orders",
+        "schedule": 60.0,
+    },
 }
 
 STATIC_URL = "static/"
