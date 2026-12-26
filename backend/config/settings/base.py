@@ -135,6 +135,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "orders.expire_stale_orders",
         "schedule": 60.0,
     },
+    "drain-payment-outbox": {
+        "task": "payments.drain_outbox",
+        "schedule": 10.0,
+    },
 }
 
 STATIC_URL = "static/"
@@ -185,6 +189,10 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@ticketo.dev")
+
+PAYMENT_GATEWAY_BACKEND = env("PAYMENT_GATEWAY_BACKEND", default="fake")
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Ticketo API",
