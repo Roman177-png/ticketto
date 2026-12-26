@@ -16,6 +16,11 @@ urlpatterns = [
     path("api/catalog/events/", include("apps.catalog.api.urls")),
     path("api/events/", include("apps.inventory.api.urls")),
     path("api/orders/", include("apps.orders.api.urls")),
+    path(
+        "api/orders/<uuid:order_id>/payment-session/",
+        include("apps.payments.api.order_urls"),
+    ),
+    path("api/payments/webhooks/", include("apps.payments.api.webhook_urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
