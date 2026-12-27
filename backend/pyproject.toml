@@ -19,6 +19,9 @@ dependencies = [
     "djangorestframework-simplejwt>=5.3",
     "django-cors-headers>=4.9.0",
     "stripe>=11.3",
+    "cryptography>=43.0",
+    "qrcode[pil]>=8.0",
+    "reportlab>=4.2",
 ]
 
 [tool.uv]
