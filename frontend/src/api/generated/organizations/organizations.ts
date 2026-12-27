@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DiscountCode,
+  DiscountCodeCreate,
   Event,
   EventCreate,
   EventTransition,
@@ -559,7 +561,70 @@ export function useOrganizationsEventsRetrieve<TData = Awaited<ReturnType<typeof
 
 
 
-export const organizationsEventsInventoryRetrieve = (
+export const organizationsDiscountCodesCreate = (
+    organizationId: string,
+    eventId: string,
+    discountCodeCreate: DiscountCodeCreate,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<DiscountCode>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/discount-codes/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: discountCodeCreate, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsDiscountCodesCreateMutationKey = () => ['organizationsDiscountCodesCreate'] as const;
+
+export const getOrganizationsDiscountCodesCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsDiscountCodesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, OrganizationsDiscountCodesCreateMutationVariables> = (props) => {
+          const {organizationId,eventId,data} = props ?? {};
+
+          return  organizationsDiscountCodesCreate(organizationId,eventId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsDiscountCodesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>>
+    export type OrganizationsDiscountCodesCreateMutationBody = DiscountCodeCreate
+    export type OrganizationsDiscountCodesCreateMutationError = unknown
+    export type OrganizationsDiscountCodesCreateMutationVariables = {organizationId: string;eventId: string;data: DiscountCodeCreate}
+
+    export const useOrganizationsDiscountCodesCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>,
+        TError,
+        OrganizationsDiscountCodesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsDiscountCodesCreateMutationOptions(options), queryClient);
+    }
+    export const organizationsEventsInventoryRetrieve = (
     organizationId: string,
     eventId: string,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
