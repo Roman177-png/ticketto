@@ -21,12 +21,20 @@ export function PublicLayout() {
               Events
             </Link>
             {user ? (
-              <Link
-                to="/organizer"
-                className="text-xs font-semibold uppercase tracking-wider hover:text-primary"
-              >
-                Organizer panel
-              </Link>
+              <>
+                <Link
+                  to="/tickets"
+                  className="hidden text-xs font-semibold uppercase tracking-wider hover:text-primary sm:inline"
+                >
+                  My tickets
+                </Link>
+                <Link
+                  to="/organizer"
+                  className="text-xs font-semibold uppercase tracking-wider hover:text-primary"
+                >
+                  Organizer panel
+                </Link>
+              </>
             ) : (
               <Link
                 to="/login"

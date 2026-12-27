@@ -18,6 +18,7 @@ import { MembersPage } from "@/features/organizer/routes/members-page";
 import { OrganizationsPage } from "@/features/organizer/routes/organizations-page";
 import { VenuesPage } from "@/features/organizer/routes/venues-page";
 import { ScannerHomePage } from "@/features/scanner/routes/scanner-home-page";
+import { MyTicketsPage } from "@/features/tickets/routes/my-tickets-page";
 import { VenueLayoutEditorPage } from "@/features/venue-editor/routes/venue-layout-editor-page";
 
 export const router = createBrowserRouter([
@@ -60,6 +61,10 @@ export const router = createBrowserRouter([
         path: "scanner",
         element: <ScannerLayout />,
         children: [{ index: true, element: <ScannerHomePage /> }],
+      },
+      {
+        element: <PublicLayout />,
+        children: [{ path: "tickets", element: <MyTicketsPage /> }],
       },
     ],
   },
