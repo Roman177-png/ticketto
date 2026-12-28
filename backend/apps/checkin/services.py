@@ -96,7 +96,7 @@ def _process_scan(*, event: Event, scanner: User, scan: ScanInput) -> ScanOutcom
         )
 
     ticket = (
-        Ticket.objects.select_for_update()
+        Ticket.objects.select_for_update(of=("self",))
         .select_related("seat__row")
         .filter(id=claims.ticket_id)
         .first()

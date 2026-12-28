@@ -187,12 +187,13 @@ def test_concurrent_scans_of_the_same_ticket_at_two_gates_accept_exactly_one(
 
     def scan_at_gate(index: int, device_id: str) -> None:
         try:
+            # Same scanned_at for both: this is two gates scanning at the same instant,
+            # not the offline-reorder case (covered separately) where an earlier scan
+            # syncing late legitimately demotes an already-accepted later one.
             outcomes = sync_scan_batch(
                 event=on_sale_event,
                 scanner=scanner,
-                scans=[
-                    _scan(ticket, device_id=device_id, scanned_at=NOW + timedelta(seconds=index))
-                ],
+                scans=[_scan(ticket, device_id=device_id, scanned_at=NOW)],
             )
             results[index] = outcomes[0].result
         finally:
