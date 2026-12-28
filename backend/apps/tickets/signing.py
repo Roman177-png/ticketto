@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from django.conf import settings
 
 from apps.common.exceptions import ValidationError
@@ -47,6 +48,13 @@ def _public_key() -> Ed25519PublicKey:
 
 def _pack_message(*, ticket_id: uuid.UUID, event_id: uuid.UUID, version: int) -> bytes:
     return struct.pack(_MESSAGE_FORMAT, ticket_id.bytes, event_id.bytes, version)
+
+
+def public_key_base64() -> str:
+    """The raw 32-byte Ed25519 public key, base64-encoded, for offline verification
+    (a scanner caches it alongside a ticket manifest and checks signatures itself)."""
+    raw = _public_key().public_bytes(encoding=Encoding.Raw, format=PublicFormat.Raw)
+    return base64.b64encode(raw).decode()
 
 
 def build_qr_payload(*, ticket_id: uuid.UUID, event_id: uuid.UUID, version: int) -> str:

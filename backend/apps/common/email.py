@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TypedDict
 
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -10,6 +10,13 @@ class Attachment:
     filename: str
     content: bytes
     mimetype: str
+
+
+class SentMessage(TypedDict):
+    to: str
+    subject: str
+    body: str
+    attachments: list[Attachment]
 
 
 class EmailSender(Protocol):
@@ -35,7 +42,7 @@ class SMTPEmailSender:
 
 class FakeEmailSender:
     def __init__(self) -> None:
-        self.sent_messages: list[dict[str, object]] = []
+        self.sent_messages: list[SentMessage] = []
 
     def send(
         self, *, to: str, subject: str, body: str, attachments: list[Attachment] | None = None
