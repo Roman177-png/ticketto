@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { OrganizerLayout } from "@/components/layouts/organizer-layout";
 import { PublicLayout } from "@/components/layouts/public-layout";
-import { ScannerLayout } from "@/components/layouts/scanner-layout";
 import { ProtectedRoute } from "@/app/protected-route";
 import { RouteError } from "@/app/route-error";
+import { ScannerHomePage, ScannerLayout } from "@/app/lazy-scanner";
 import { LoginPage } from "@/features/auth/routes/login-page";
 import { RegisterPage } from "@/features/auth/routes/register-page";
 import { EventDetailPage as PublicEventDetailPage } from "@/features/catalog/routes/event-detail-page";
@@ -17,7 +18,6 @@ import { EventsListPage } from "@/features/organizer/routes/events-list-page";
 import { MembersPage } from "@/features/organizer/routes/members-page";
 import { OrganizationsPage } from "@/features/organizer/routes/organizations-page";
 import { VenuesPage } from "@/features/organizer/routes/venues-page";
-import { ScannerHomePage } from "@/features/scanner/routes/scanner-home-page";
 import { MyTicketsPage } from "@/features/tickets/routes/my-tickets-page";
 import { VenueLayoutEditorPage } from "@/features/venue-editor/routes/venue-layout-editor-page";
 
@@ -59,8 +59,21 @@ export const router = createBrowserRouter([
       },
       {
         path: "scanner",
-        element: <ScannerLayout />,
-        children: [{ index: true, element: <ScannerHomePage /> }],
+        element: (
+          <Suspense fallback={null}>
+            <ScannerLayout />
+          </Suspense>
+        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <Suspense fallback={null}>
+                <ScannerHomePage />
+              </Suspense>
+            ),
+          },
+        ],
       },
       {
         element: <PublicLayout />,
