@@ -32,6 +32,24 @@ make test       # pytest + frontend build
 make fmt         # ruff format + prettier
 ```
 
+## Scanner offline scenario
+
+The scanner (`/scanner`) is a PWA scoped to work with no network at the gate:
+
+1. Online once, pick an organization and event. This downloads the event's
+   public key and a manifest of every ticket's id/version/status, cached in
+   IndexedDB, and registers a service worker scoped to `/scanner` that caches the
+   app shell so it still loads with no connection.
+2. From then on, every scanned QR code is decoded and signature-checked in the
+   browser (`tweetnacl`) against the cached manifest — revoked, reissued, wrong-
+   event and forged codes are all caught locally, with no request made.
+3. Each scan is queued in IndexedDB with a client-generated id. The device
+   retries draining the queue on an interval and whenever the browser reports it's
+   back online; nothing is lost by staying offline for the whole event.
+4. On sync, the server is the authority on duplicates: the earliest `scanned_at`
+   across every gate wins, even if that gate's device only reconnects later. See
+   [ADR 0018](docs/adr/0018-offline-scanner-sync.md) for why.
+
 ## Project layout
 
 ```
