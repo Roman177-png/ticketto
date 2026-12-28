@@ -695,6 +695,74 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
           description: ''
+  /api/organizations/{organization_id}/events/{event_id}/checkin/manifest/:
+    get:
+      operationId: organizations_events_checkin_manifest_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Manifest'
+          description: ''
+  /api/organizations/{organization_id}/events/{event_id}/checkin/sync/:
+    post:
+      operationId: organizations_events_checkin_sync_create
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInSyncRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckInSyncRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckInSyncRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScanOutcome'
+          description: ''
   /api/organizations/{organization_id}/events/{event_id}/discount-codes/:
     post:
       operationId: organizations_discount_codes_create
@@ -1479,6 +1547,19 @@ components:
         * `conference` - Conference
         * `festival` - Festival
         * `other` - Other
+    CheckInSyncRequest:
+      type: object
+      properties:
+        device_id:
+          type: string
+          maxLength: 64
+        scans:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScanInput'
+      required:
+      - device_id
+      - scans
     CheckoutSession:
       type: object
       properties:
@@ -1810,6 +1891,37 @@ components:
       required:
       - email
       - password
+    Manifest:
+      type: object
+      properties:
+        public_key:
+          type: string
+          readOnly: true
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManifestTicket'
+          readOnly: true
+      required:
+      - public_key
+      - tickets
+    ManifestTicket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - status
+      - version
     Membership:
       type: object
       properties:
@@ -2306,6 +2418,54 @@ components:
       required:
       - name
       - seats
+    ScanInput:
+      type: object
+      properties:
+        client_scan_id:
+          type: string
+          format: uuid
+        qr_payload:
+          type: string
+        scanned_at:
+          type: string
+          format: date-time
+      required:
+      - client_scan_id
+      - qr_payload
+      - scanned_at
+    ScanOutcome:
+      type: object
+      properties:
+        client_scan_id:
+          type: string
+          format: uuid
+          readOnly: true
+        result:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        ticket_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        row_name:
+          type: string
+          readOnly: true
+          nullable: true
+        seat_label:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - client_scan_id
+      - reason
+      - result
+      - row_name
+      - seat_label
+      - ticket_id
     Seat:
       type: object
       properties:
