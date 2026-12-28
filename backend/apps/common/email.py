@@ -1,29 +1,55 @@
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Protocol, TypedDict
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
+
+
+@dataclass(frozen=True, slots=True)
+class Attachment:
+    filename: str
+    content: bytes
+    mimetype: str
+
+
+class SentMessage(TypedDict):
+    to: str
+    subject: str
+    body: str
+    attachments: list[Attachment]
 
 
 class EmailSender(Protocol):
-    def send(self, *, to: str, subject: str, body: str) -> None: ...
+    def send(
+        self, *, to: str, subject: str, body: str, attachments: list[Attachment] | None = None
+    ) -> None: ...
 
 
 class SMTPEmailSender:
-    def send(self, *, to: str, subject: str, body: str) -> None:
-        send_mail(
+    def send(
+        self, *, to: str, subject: str, body: str, attachments: list[Attachment] | None = None
+    ) -> None:
+        message = EmailMessage(
             subject=subject,
-            message=body,
+            body=body,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[to],
+            to=[to],
         )
+        for attachment in attachments or []:
+            message.attach(attachment.filename, attachment.content, attachment.mimetype)
+        message.send()
 
 
 class FakeEmailSender:
     def __init__(self) -> None:
-        self.sent_messages: list[dict[str, str]] = []
+        self.sent_messages: list[SentMessage] = []
 
-    def send(self, *, to: str, subject: str, body: str) -> None:
-        self.sent_messages.append({"to": to, "subject": subject, "body": body})
+    def send(
+        self, *, to: str, subject: str, body: str, attachments: list[Attachment] | None = None
+    ) -> None:
+        self.sent_messages.append(
+            {"to": to, "subject": subject, "body": body, "attachments": attachments or []}
+        )
 
     def clear(self) -> None:
         self.sent_messages.clear()

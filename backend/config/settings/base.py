@@ -194,6 +194,16 @@ PAYMENT_GATEWAY_BACKEND = env("PAYMENT_GATEWAY_BACKEND", default="fake")
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
+FILE_STORAGE_BACKEND = env("FILE_STORAGE_BACKEND", default="local")
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "mediafiles"
+
+# Dev-only fixed seed so signature verification survives a restart without a .env
+# entry; any real deployment must override this, same as DJANGO_SECRET_KEY.
+TICKET_SIGNING_PRIVATE_KEY = env(
+    "TICKET_SIGNING_PRIVATE_KEY", default="Ap6o96QOEuRvhUAQbaS9Y1LHWLrS07cwbIczorM1vYw="
+)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Ticketo API",
     "DESCRIPTION": "Reserved-seating ticketing platform.",

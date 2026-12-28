@@ -21,6 +21,15 @@ def get_order_for_buyer(*, order_id: uuid.UUID | str, buyer: User) -> Order:
     return order
 
 
+def get_order_by_id(*, order_id: uuid.UUID | str) -> Order | None:
+    return (
+        Order.objects.filter(id=order_id)
+        .select_related("event", "buyer")
+        .prefetch_related("items")
+        .first()
+    )
+
+
 def list_orders_for_buyer(*, buyer: User) -> QuerySet[Order]:
     return Order.objects.filter(buyer=buyer).select_related("event").order_by("-created_at")
 

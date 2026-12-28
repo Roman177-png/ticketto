@@ -25,6 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CheckInSyncRequest,
+  DiscountCode,
+  DiscountCodeCreate,
   Event,
   EventCreate,
   EventTransition,
@@ -33,6 +36,7 @@ import type {
   Invitation,
   InvitationAccept,
   InvitationCreate,
+  Manifest,
   Membership,
   Organization,
   OrganizationCreate,
@@ -46,6 +50,7 @@ import type {
   PriceAssignment,
   PriceTier,
   PriceTierCreate,
+  ScanOutcome,
   Seat,
   SeatAssignment,
   Venue,
@@ -559,7 +564,226 @@ export function useOrganizationsEventsRetrieve<TData = Awaited<ReturnType<typeof
 
 
 
-export const organizationsEventsInventoryRetrieve = (
+export const organizationsEventsCheckinManifestRetrieve = (
+    organizationId: string,
+    eventId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<Manifest>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/checkin/manifest/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsEventsCheckinManifestRetrieveQueryKey = (organizationId: string,
+    eventId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/events/${eventId}/checkin/manifest/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, unknown>;
+    }
+
+
+export const getOrganizationsEventsCheckinManifestRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError = unknown>(organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsEventsCheckinManifestRetrieveQueryKey(organizationId,eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>> = ({ signal }) => organizationsEventsCheckinManifestRetrieve(organizationId,eventId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined && eventId !== null && eventId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> }
+}
+
+export type OrganizationsEventsCheckinManifestRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>>
+export type OrganizationsEventsCheckinManifestRetrieveQueryError = unknown
+
+
+export function useOrganizationsEventsCheckinManifestRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> }
+export function useOrganizationsEventsCheckinManifestRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> }
+export function useOrganizationsEventsCheckinManifestRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> }
+export function useOrganizationsEventsCheckinManifestRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> } {
+
+  const queryOptions = getOrganizationsEventsCheckinManifestRetrieveQueryOptions(organizationId,eventId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCheckinManifestRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsEventsCheckinSyncCreate = (
+    organizationId: string,
+    eventId: string,
+    checkInSyncRequest: CheckInSyncRequest,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<ScanOutcome[]>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/checkin/sync/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: checkInSyncRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsEventsCheckinSyncCreateMutationKey = () => ['organizationsEventsCheckinSyncCreate'] as const;
+
+export const getOrganizationsEventsCheckinSyncCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>, TError,OrganizationsEventsCheckinSyncCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>, TError,OrganizationsEventsCheckinSyncCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsEventsCheckinSyncCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>, OrganizationsEventsCheckinSyncCreateMutationVariables> = (props) => {
+          const {organizationId,eventId,data} = props ?? {};
+
+          return  organizationsEventsCheckinSyncCreate(organizationId,eventId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsEventsCheckinSyncCreateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>>
+    export type OrganizationsEventsCheckinSyncCreateMutationBody = CheckInSyncRequest
+    export type OrganizationsEventsCheckinSyncCreateMutationError = unknown
+    export type OrganizationsEventsCheckinSyncCreateMutationVariables = {organizationId: string;eventId: string;data: CheckInSyncRequest}
+
+    export const useOrganizationsEventsCheckinSyncCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>, TError,OrganizationsEventsCheckinSyncCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsEventsCheckinSyncCreate>>,
+        TError,
+        OrganizationsEventsCheckinSyncCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsEventsCheckinSyncCreateMutationOptions(options), queryClient);
+    }
+    export const organizationsDiscountCodesCreate = (
+    organizationId: string,
+    eventId: string,
+    discountCodeCreate: DiscountCodeCreate,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<DiscountCode>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/discount-codes/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: discountCodeCreate, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsDiscountCodesCreateMutationKey = () => ['organizationsDiscountCodesCreate'] as const;
+
+export const getOrganizationsDiscountCodesCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsDiscountCodesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, OrganizationsDiscountCodesCreateMutationVariables> = (props) => {
+          const {organizationId,eventId,data} = props ?? {};
+
+          return  organizationsDiscountCodesCreate(organizationId,eventId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsDiscountCodesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>>
+    export type OrganizationsDiscountCodesCreateMutationBody = DiscountCodeCreate
+    export type OrganizationsDiscountCodesCreateMutationError = unknown
+    export type OrganizationsDiscountCodesCreateMutationVariables = {organizationId: string;eventId: string;data: DiscountCodeCreate}
+
+    export const useOrganizationsDiscountCodesCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>, TError,OrganizationsDiscountCodesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsDiscountCodesCreate>>,
+        TError,
+        OrganizationsDiscountCodesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsDiscountCodesCreateMutationOptions(options), queryClient);
+    }
+    export const organizationsEventsInventoryRetrieve = (
     organizationId: string,
     eventId: string,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
