@@ -50,6 +50,22 @@ The scanner (`/scanner`) is a PWA scoped to work with no network at the gate:
    across every gate wins, even if that gate's device only reconnects later. See
    [ADR 0018](docs/adr/0018-offline-scanner-sync.md) for why.
 
+## Virtual waiting room
+
+An organizer can turn on a waiting room for a high-demand on-sale, from the
+event page in the organizer dashboard. While it's on:
+
+1. Visiting the seat map for that event redirects buyers to `/events/:id/waiting-room`
+   instead, which joins them a spot in a Redis-backed FIFO queue.
+2. A Celery beat task admits people from the front of the queue every 5
+   seconds, at the organizer's configured rate, and hands each admitted buyer a
+   short-lived access token.
+3. Position and estimated wait update live over WebSocket; once admitted, the
+   buyer is moved to the seat map automatically.
+4. The seat-hold endpoint rejects a hold request without a valid token for any
+   event with the waiting room on (`403`) — see
+   [ADR 0019](docs/adr/0019-virtual-waiting-room.md).
+
 ## Project layout
 
 ```
