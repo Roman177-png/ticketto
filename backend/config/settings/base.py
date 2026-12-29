@@ -94,6 +94,7 @@ DATABASES = {
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 CACHE_REDIS_URL = env("CACHE_REDIS_URL", default="redis://localhost:6379/1")
 CHANNEL_REDIS_URL = env("CHANNEL_REDIS_URL", default="redis://localhost:6379/2")
+WAITINGROOM_REDIS_URL = env("WAITINGROOM_REDIS_URL", default="redis://localhost:6379/3")
 
 CACHES = {
     "default": {
@@ -138,6 +139,10 @@ CELERY_BEAT_SCHEDULE = {
     "drain-payment-outbox": {
         "task": "payments.drain_outbox",
         "schedule": 10.0,
+    },
+    "admit-from-waiting-rooms": {
+        "task": "waitingroom.admit_next_batch",
+        "schedule": 5.0,
     },
 }
 
