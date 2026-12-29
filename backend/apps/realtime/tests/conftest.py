@@ -1,3 +1,4 @@
+from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -11,6 +12,14 @@ from apps.organizations.models import Organization
 from apps.organizations.services import create_organization
 from apps.venues.models import Venue
 from apps.venues.services import create_venue, import_venue_layout
+from apps.waitingroom.redis import get_client
+
+
+@pytest.fixture(autouse=True)
+def _flush_waitingroom_redis() -> Generator[None]:
+    get_client().flushdb()
+    yield
+    get_client().flushdb()
 
 
 @pytest.fixture

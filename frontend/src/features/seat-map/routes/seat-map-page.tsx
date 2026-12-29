@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useCatalogEventsRetrieve } from "@/api/generated/catalog/catalog";
 import {
   useEventsSeatHoldsCreate,
   useEventsSeatHoldsRelease,
+  useEventsWaitingRoomStatusRetrieve,
 } from "@/api/generated/events/events";
 import type { SeatHold } from "@/api/generated/models";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
   type SeatMapEntry,
   useSeatMapSocket,
 } from "@/features/seat-map/lib/use-seat-map-socket";
+import { getStoredAccessToken, storeAccessToken } from "@/features/waiting-room/lib/access-token";
 
 function money(amount: string | null, currency: string | null): string {
   if (amount === null || currency === null) return "";
@@ -27,6 +29,21 @@ export function SeatMapPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const event = useCatalogEventsRetrieve(eventId!);
   const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
+
+  const waitingRoomStatus = useEventsWaitingRoomStatusRetrieve(eventId!, {
+    query: { enabled: !!user },
+  });
+
+  useEffect(() => {
+    const data = waitingRoomStatus.data;
+    if (!data || !eventId) return;
+    if (data.status === "waiting") {
+      navigate(`/events/${eventId}/waiting-room`, { replace: true });
+    } else if (data.status === "admitted" && data.access_token) {
+      storeAccessToken(eventId, data.access_token);
+    }
+  }, [waitingRoomStatus.data, eventId, navigate]);
 
   const { seats: seatMap, connectionState } = useSeatMapSocket(eventId!);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -63,7 +80,10 @@ export function SeatMapPage() {
       return;
     }
     createHold.mutate(
-      { eventId: eventId!, data: { seat_ids: [...selectedIds] } },
+      {
+        eventId: eventId!,
+        data: { seat_ids: [...selectedIds], access_token: getStoredAccessToken(eventId!) },
+      },
       {
         onSuccess: (data) => setHold(data),
         onError: () => toast.error("Those seats just became unavailable. Pick different ones."),

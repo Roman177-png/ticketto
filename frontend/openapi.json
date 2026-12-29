@@ -353,6 +353,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/events/{event_id}/waiting-room/:
+    get:
+      operationId: events_waiting_room_status_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueStatus'
+          description: ''
+    post:
+      operationId: events_waiting_room_join_create
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueStatus'
+          description: ''
   /api/health/live/:
     get:
       operationId: health_live_retrieve
@@ -1045,6 +1086,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Event'
+          description: ''
+  /api/organizations/{organization_id}/events/{event_id}/waiting-room/:
+    get:
+      operationId: organizations_events_waiting_room_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRoomConfig'
+          description: ''
+    put:
+      operationId: organizations_events_waiting_room_update
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitingRoomConfigUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WaitingRoomConfigUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WaitingRoomConfigUpdate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRoomConfig'
           description: ''
   /api/organizations/{organization_id}/invitations/:
     get:
@@ -1792,6 +1898,9 @@ components:
             format: uuid
           maxItems: 20
           minItems: 1
+        access_token:
+          type: string
+          default: ''
       required:
       - seat_ids
     InventorySummary:
@@ -2377,6 +2486,29 @@ components:
       - name
       - price_amount
       - price_currency
+    QueueStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+          nullable: true
+        eta_seconds:
+          type: integer
+          readOnly: true
+          nullable: true
+        access_token:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - access_token
+      - eta_seconds
+      - position
+      - status
     Register:
       type: object
       properties:
@@ -2758,6 +2890,29 @@ components:
       required:
       - token
       - uid
+    WaitingRoomConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          readOnly: true
+        admit_rate_per_minute:
+          type: integer
+          readOnly: true
+      required:
+      - admit_rate_per_minute
+      - enabled
+    WaitingRoomConfigUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        admit_rate_per_minute:
+          type: integer
+          minimum: 1
+      required:
+      - admit_rate_per_minute
+      - enabled
     ZoneAssignment:
       type: object
       properties:

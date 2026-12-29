@@ -1,10 +1,12 @@
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.contrib.auth.models import AnonymousUser
 
 from apps.common.exceptions import NotFoundError
 from apps.events.selectors import get_public_event
 from apps.inventory.selectors import list_public_seat_map
-from apps.realtime.groups import seat_map_group
+from apps.realtime.groups import seat_map_group, waiting_room_group
+from apps.waitingroom.services import QueueStatus, join_queue
 
 
 class SeatMapConsumer(AsyncJsonWebsocketConsumer):
@@ -40,3 +42,45 @@ class SeatMapConsumer(AsyncJsonWebsocketConsumer):
 
     async def seat_update(self, event: dict) -> None:
         await self.send_json({"type": "seat.update", "seats": event["seats"]})
+
+
+class WaitingRoomConsumer(AsyncJsonWebsocketConsumer):
+    async def connect(self) -> None:
+        if isinstance(self.scope["user"], AnonymousUser):
+            await self.close(code=4401)
+            return
+
+        event_id = self.scope["url_route"]["kwargs"]["event_id"]
+        try:
+            result = await database_sync_to_async(self._join)(event_id)
+        except NotFoundError:
+            await self.close(code=4404)
+            return
+
+        self.event_id = event_id
+        self.group_name = waiting_room_group(event_id)
+        await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.accept()
+        await self.send_json(_status_payload(result))
+
+    async def disconnect(self, code: int) -> None:
+        if hasattr(self, "group_name"):
+            await self.channel_layer.group_discard(self.group_name, self.channel_name)
+
+    def _join(self, event_id: str) -> QueueStatus:
+        event = get_public_event(event_id=event_id)
+        return join_queue(event=event, user=self.scope["user"])
+
+    async def waiting_room_advanced(self, event: dict) -> None:
+        result = await database_sync_to_async(self._join)(self.event_id)
+        await self.send_json(_status_payload(result))
+
+
+def _status_payload(result: QueueStatus) -> dict:
+    return {
+        "type": "waitingroom.status",
+        "status": result.status,
+        "position": result.position,
+        "eta_seconds": result.eta_seconds,
+        "access_token": result.access_token,
+    }

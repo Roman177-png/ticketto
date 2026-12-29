@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CreatePriceTierDialog } from "@/features/organizer/components/create-price-tier-dialog";
 import { EventStatusBadge } from "@/features/organizer/components/event-status-badge";
 import { EventTransitionButtons } from "@/features/organizer/components/event-transition-buttons";
+import { WaitingRoomToggle } from "@/features/organizer/components/waiting-room-toggle";
 
 export function EventDetailPage() {
   const { organizationId, eventId } = useParams<{ organizationId: string; eventId: string }>();
@@ -63,6 +64,8 @@ export function EventDetailPage() {
           <dd>{event.data.max_tickets_per_person ?? "No limit"}</dd>
         </div>
       </dl>
+
+      <WaitingRoomToggle organizationId={organizationId!} eventId={eventId!} />
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">

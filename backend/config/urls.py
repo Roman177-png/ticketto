@@ -15,6 +15,11 @@ urlpatterns = [
     ),
     path("api/catalog/events/", include("apps.catalog.api.urls")),
     path("api/events/", include("apps.inventory.api.urls")),
+    path("api/events/", include("apps.waitingroom.api.urls")),
+    path(
+        "api/organizations/<uuid:organization_id>/events/<uuid:event_id>/waiting-room/",
+        include("apps.waitingroom.api.organizer_urls"),
+    ),
     path("api/orders/", include("apps.orders.api.urls")),
     path(
         "api/orders/<uuid:order_id>/payment-session/",

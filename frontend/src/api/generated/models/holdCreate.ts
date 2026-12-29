@@ -12,4 +12,5 @@ export interface HoldCreate {
      * @maxItems 20
      */
   seat_ids: string[];
+  access_token?: string;
 }
