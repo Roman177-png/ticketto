@@ -8,6 +8,7 @@ from apps.events.models import Event
 from apps.inventory.selectors import get_seat_hold_for_user
 from apps.inventory.services import hold_seats, release_hold
 from apps.venues.selectors import list_seats_for_venue
+from apps.waitingroom.services import admit_next_batch, set_waiting_room_config
 from config.asgi import application
 
 
@@ -134,6 +135,71 @@ def test_a_missing_token_connects_as_anonymous(on_sale_event: Event) -> None:
         connected, _ = await communicator.connect()
         assert connected
         assert communicator.scope["user"].is_anonymous
+        await communicator.disconnect()
+
+    async_to_sync(scenario)()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_waiting_room_rejects_an_anonymous_connection(on_sale_event: Event) -> None:
+    async def scenario() -> None:
+        communicator = WebsocketCommunicator(
+            application, f"/ws/events/{on_sale_event.id}/waiting-room/"
+        )
+        connected, close_code = await communicator.connect()
+        assert connected is False
+        assert close_code == 4401
+
+    async_to_sync(scenario)()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_waiting_room_sends_the_initial_position(on_sale_event: Event, buyer: User) -> None:
+    set_waiting_room_config(event=on_sale_event, enabled=True, admit_rate_per_minute=60)
+    token = str(AccessToken.for_user(buyer))
+
+    async def scenario() -> None:
+        communicator = WebsocketCommunicator(
+            application, f"/ws/events/{on_sale_event.id}/waiting-room/?token={token}"
+        )
+        connected, _ = await communicator.connect()
+        assert connected
+
+        message = await communicator.receive_json_from()
+        assert message == {
+            "type": "waitingroom.status",
+            "status": "waiting",
+            "position": 1,
+            "eta_seconds": 1,
+            "access_token": None,
+        }
+        await communicator.disconnect()
+
+    async_to_sync(scenario)()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_waiting_room_pushes_admission_to_the_connected_client(
+    on_sale_event: Event, buyer: User
+) -> None:
+    from channels.db import database_sync_to_async
+
+    set_waiting_room_config(event=on_sale_event, enabled=True, admit_rate_per_minute=60)
+    token = str(AccessToken.for_user(buyer))
+
+    async def scenario() -> None:
+        communicator = WebsocketCommunicator(
+            application, f"/ws/events/{on_sale_event.id}/waiting-room/?token={token}"
+        )
+        connected, _ = await communicator.connect()
+        assert connected
+        await communicator.receive_json_from()  # the initial position
+
+        await database_sync_to_async(admit_next_batch)()
+
+        message = await communicator.receive_json_from()
+        assert message["status"] == "admitted"
+        assert message["access_token"]
         await communicator.disconnect()
 
     async_to_sync(scenario)()
