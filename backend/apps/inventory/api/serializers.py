@@ -5,6 +5,7 @@ class HoldCreateSerializer(serializers.Serializer):
     seat_ids = serializers.ListField(
         child=serializers.UUIDField(), allow_empty=False, min_length=1, max_length=20
     )
+    access_token = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class SeatHoldSerializer(serializers.Serializer):

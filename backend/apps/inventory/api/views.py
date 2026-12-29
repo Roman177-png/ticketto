@@ -13,6 +13,7 @@ from apps.inventory.api.serializers import HoldCreateSerializer, SeatHoldSeriali
 from apps.inventory.models import SeatHold
 from apps.inventory.selectors import get_seat_hold_for_user, list_seat_ids_for_hold
 from apps.inventory.services import extend_hold, hold_seats, release_hold
+from apps.waitingroom.services import require_access
 
 
 def _serialize_hold(hold: SeatHold) -> dict:
@@ -32,6 +33,7 @@ class SeatHoldListCreateView(APIView):
 
         serializer = HoldCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        require_access(event=event, user=user, token=serializer.validated_data["access_token"])
 
         hold = hold_seats(event=event, user=user, seat_ids=serializer.validated_data["seat_ids"])
         return Response(_serialize_hold(hold), status=status.HTTP_201_CREATED)
