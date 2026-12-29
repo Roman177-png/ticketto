@@ -26,6 +26,7 @@ import type {
 
 import type {
   HoldCreate,
+  QueueStatus,
   SeatHold
 } from '../models';
 
@@ -325,4 +326,149 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getEventsSeatHoldsReleaseMutationOptions(options), queryClient);
+    }
+    export const eventsWaitingRoomStatusRetrieve = (
+    eventId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<QueueStatus>(
+      {url: `/api/events/${eventId}/waiting-room/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsWaitingRoomStatusRetrieveQueryKey = (eventId: string,) => {
+    const queryKey = [
+    `/api/events/${eventId}/waiting-room/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, unknown>;
+    }
+
+
+export const getEventsWaitingRoomStatusRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError = unknown>(eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEventsWaitingRoomStatusRetrieveQueryKey(eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>> = ({ signal }) => eventsWaitingRoomStatusRetrieve(eventId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: eventId !== null && eventId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> }
+}
+
+export type EventsWaitingRoomStatusRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>>
+export type EventsWaitingRoomStatusRetrieveQueryError = unknown
+
+
+export function useEventsWaitingRoomStatusRetrieve<TData = Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError = unknown>(
+ eventId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> }
+export function useEventsWaitingRoomStatusRetrieve<TData = Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError = unknown>(
+ eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> }
+export function useEventsWaitingRoomStatusRetrieve<TData = Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError = unknown>(
+ eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> }
+export function useEventsWaitingRoomStatusRetrieve<TData = Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError = unknown>(
+ eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> } {
+
+  const queryOptions = getEventsWaitingRoomStatusRetrieveQueryOptions(eventId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsWaitingRoomStatusRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const eventsWaitingRoomJoinCreate = (
+    eventId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<QueueStatus>(
+      {url: `/api/events/${eventId}/waiting-room/`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsWaitingRoomJoinCreateMutationKey = () => ['eventsWaitingRoomJoinCreate'] as const;
+
+export const getEventsWaitingRoomJoinCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>, TError,EventsWaitingRoomJoinCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>, TError,EventsWaitingRoomJoinCreateMutationVariables, TContext> => {
+
+const mutationKey = getEventsWaitingRoomJoinCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>, EventsWaitingRoomJoinCreateMutationVariables> = (props) => {
+          const {eventId} = props ?? {};
+
+          return  eventsWaitingRoomJoinCreate(eventId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EventsWaitingRoomJoinCreateMutationResult = NonNullable<Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>>
+
+    export type EventsWaitingRoomJoinCreateMutationError = unknown
+    export type EventsWaitingRoomJoinCreateMutationVariables = {eventId: string}
+
+    export const useEventsWaitingRoomJoinCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>, TError,EventsWaitingRoomJoinCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eventsWaitingRoomJoinCreate>>,
+        TError,
+        EventsWaitingRoomJoinCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEventsWaitingRoomJoinCreateMutationOptions(options), queryClient);
     }
