@@ -78,6 +78,16 @@ event page in the organizer dashboard. While it's on:
   their tickets, and shows a refund count on the organizer's event page — see
   [ADR 0020](docs/adr/0020-transfers-resale-and-cancellation-refunds.md).
 
+## Organizer analytics
+
+- Every event's page links to an analytics dashboard: sales over time,
+  revenue per price tier, a seat-occupancy heatmap, check-in rate, and a CSV
+  export of orders.
+- Sales and revenue charts read from a daily aggregate table that a
+  Celery-beat task recomputes every ten minutes; occupancy and check-in rate
+  are read live since both are cheap, bounded queries — see
+  [ADR 0021](docs/adr/0021-organizer-analytics.md).
+
 ## Project layout
 
 ```
