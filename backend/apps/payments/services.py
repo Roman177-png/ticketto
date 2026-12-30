@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import IntegrityError, transaction
 
 from apps.accounts.models import User
@@ -5,6 +7,7 @@ from apps.common.exceptions import ConflictError
 from apps.orders.models import Order
 from apps.payments.gateway import WebhookEvent, get_payment_gateway
 from apps.payments.models import OutboxEvent, Payment, ProcessedWebhookEvent
+from apps.payments.selectors import get_payment_for_order_or_none
 
 CHECKOUT_COMPLETED = "checkout.session.completed"
 CHECKOUT_EXPIRED = "checkout.session.expired"
@@ -89,6 +92,20 @@ def _handle_checkout_completed(*, provider_session_id: str) -> None:
         transaction.on_commit(
             lambda: get_payment_gateway().refund_payment(provider_session_id=provider_session_id)
         )
+
+
+def refund_payment_for_order(*, order_id: uuid.UUID | str) -> bool:
+    """Idempotent: called from a retried Celery task, so a payment that's already
+    refunded (or was never captured) is a no-op rather than a second gateway call."""
+    payment = get_payment_for_order_or_none(order_id=order_id)
+    if payment is None or payment.status != Payment.Status.SUCCEEDED:
+        return False
+
+    get_payment_gateway().refund_payment(provider_session_id=payment.provider_session_id)
+
+    payment.status = Payment.Status.REFUNDED
+    payment.save(update_fields=["status"])
+    return True
 
 
 def _handle_checkout_expired(*, provider_session_id: str) -> None:
