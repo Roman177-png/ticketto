@@ -736,6 +736,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
           description: ''
+  /api/organizations/{organization_id}/events/{event_id}/cancellation-report/:
+    get:
+      operationId: organizations_events_cancellation_report_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancellationRefundReport'
+          description: ''
   /api/organizations/{organization_id}/events/{event_id}/checkin/manifest/:
     get:
       operationId: organizations_events_checkin_manifest_retrieve
@@ -1573,6 +1600,95 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/resale/listings/:
+    get:
+      operationId: resale_listings_list
+      parameters:
+      - in: query
+        name: event_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - resale
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+          description: ''
+    post:
+      operationId: resale_listings_create
+      tags:
+      - resale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ListingCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ListingCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+          description: ''
+  /api/resale/listings/{listing_id}/:
+    delete:
+      operationId: resale_listings_cancel
+      parameters:
+      - in: path
+        name: listing_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - resale
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+          description: ''
+  /api/resale/listings/{listing_id}/purchase/:
+    post:
+      operationId: resale_listings_purchase
+      parameters:
+      - in: path
+        name: listing_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - resale
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
   /api/tickets/:
     get:
       operationId: tickets_list
@@ -1627,6 +1743,39 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/tickets/{ticket_id}/transfer/:
+    post:
+      operationId: tickets_transfer
+      parameters:
+      - in: path
+        name: ticket_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tickets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransfer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketTransfer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketTransfer'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransferred'
+          description: ''
 components:
   schemas:
     AccessToken:
@@ -1637,6 +1786,22 @@ components:
           readOnly: true
       required:
       - access
+    CancellationRefundReport:
+      type: object
+      properties:
+        total:
+          type: integer
+          readOnly: true
+        refunded:
+          type: integer
+          readOnly: true
+        pending:
+          type: integer
+          readOnly: true
+      required:
+      - pending
+      - refunded
+      - total
     CategoryEnum:
       enum:
       - concert
@@ -1988,6 +2153,60 @@ components:
       description: |-
         * `percentage` - Percentage
         * `fixed` - Fixed amount
+    Listing:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ticket_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        price_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        price_currency:
+          type: string
+          readOnly: true
+        row_name:
+          type: string
+          readOnly: true
+        seat_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - price_amount
+      - price_currency
+      - row_name
+      - seat_label
+      - status
+      - ticket_id
+    ListingCreate:
+      type: object
+      properties:
+        ticket_id:
+          type: string
+          format: uuid
+        price_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - price_amount
+      - ticket_id
     Login:
       type: object
       properties:
@@ -2765,6 +2984,35 @@ components:
       - starts_at
       - status
       - venue_name
+    TicketTransfer:
+      type: object
+      properties:
+        to_email:
+          type: string
+          format: email
+      required:
+      - to_email
+    TicketTransferred:
+      type: object
+      description: |-
+        Deliberately excludes qr_payload: the old owner must not be handed a
+        still-valid scan code for a ticket they no longer hold.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        transferred_to:
+          type: string
+          format: email
+          readOnly: true
+      required:
+      - id
+      - status
+      - transferred_to
     ToStatusEnum:
       enum:
       - draft

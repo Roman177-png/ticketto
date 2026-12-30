@@ -5,4 +5,5 @@ export * from './health/health';
 export * from './orders/orders';
 export * from './organizations/organizations';
 export * from './payments/payments';
+export * from './resale/resale';
 export * from './tickets/tickets';

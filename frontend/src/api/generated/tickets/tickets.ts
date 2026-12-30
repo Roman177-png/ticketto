@@ -6,22 +6,28 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
-  Ticket
+  Ticket,
+  TicketTransfer,
+  TicketTransferred
 } from '../models';
 
 import { apiClient } from '../../../lib/api-client';
@@ -304,3 +310,65 @@ export function useTicketsDownloadPdf<TData = Awaited<ReturnType<typeof ticketsD
 
 
 
+export const ticketsTransfer = (
+    ticketId: string,
+    ticketTransfer: TicketTransfer,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<TicketTransferred>(
+      {url: `/api/tickets/${ticketId}/transfer/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: ticketTransfer, signal
+    },
+      options);
+    }
+
+
+
+
+export const getTicketsTransferMutationKey = () => ['ticketsTransfer'] as const;
+
+export const getTicketsTransferMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ticketsTransfer>>, TError,TicketsTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof ticketsTransfer>>, TError,TicketsTransferMutationVariables, TContext> => {
+
+const mutationKey = getTicketsTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ticketsTransfer>>, TicketsTransferMutationVariables> = (props) => {
+          const {ticketId,data} = props ?? {};
+
+          return  ticketsTransfer(ticketId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TicketsTransferMutationResult = NonNullable<Awaited<ReturnType<typeof ticketsTransfer>>>
+    export type TicketsTransferMutationBody = TicketTransfer
+    export type TicketsTransferMutationError = unknown
+    export type TicketsTransferMutationVariables = {ticketId: string;data: TicketTransfer}
+
+    export const useTicketsTransfer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ticketsTransfer>>, TError,TicketsTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ticketsTransfer>>,
+        TError,
+        TicketsTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTicketsTransferMutationOptions(options), queryClient);
+    }
