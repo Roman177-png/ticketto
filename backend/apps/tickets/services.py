@@ -1,10 +1,14 @@
+import uuid
+
 from django.db import transaction
 from django.utils import timezone
 
-from apps.common.exceptions import NotFoundError, ValidationError
+from apps.accounts.models import User
+from apps.accounts.selectors import get_user_by_email
+from apps.common.exceptions import NotFoundError, PermissionDeniedError, ValidationError
 from apps.orders.models import Order
 from apps.tickets.models import Ticket
-from apps.tickets.selectors import get_ticket_by_id
+from apps.tickets.selectors import get_ticket_by_id, list_tickets_for_order
 from apps.tickets.signing import build_qr_payload, decode_and_verify_qr_payload
 
 
@@ -54,6 +58,54 @@ def verify_ticket_qr(*, payload: str) -> Ticket:
             "This ticket has been reissued; the old QR code is no longer valid."
         )
     return ticket
+
+
+@transaction.atomic
+def reissue_ticket_to(*, ticket: Ticket, new_owner: User) -> Ticket:
+    """Bumps the version so any QR printed or emailed before this point stops
+    verifying (Day 16's checkin flow rejects it as stale_version), then clears
+    the issuance side-effect fields so a fresh PDF gets generated for the new
+    owner instead of silently keeping the old file."""
+    ticket = Ticket.objects.select_for_update(of=("self",)).get(id=ticket.id)
+    ticket.owner = new_owner
+    ticket.version += 1
+    ticket.pdf_path = ""
+    ticket.pdf_generated_at = None
+    ticket.emailed_at = None
+    ticket.save(
+        update_fields=["owner", "version", "pdf_path", "pdf_generated_at", "emailed_at"]
+    )
+    return ticket
+
+
+def transfer_ticket(*, ticket: Ticket, from_user: User, to_email: str) -> Ticket:
+    if ticket.owner_id != from_user.id:
+        raise PermissionDeniedError("You don't own this ticket.")
+    if ticket.status != Ticket.Status.VALID:
+        raise ValidationError("Only a valid ticket can be transferred.")
+
+    recipient = get_user_by_email(email=to_email)
+    if recipient is None:
+        raise ValidationError("The recipient needs a Ticketo account first.")
+    if recipient.id == from_user.id:
+        raise ValidationError("You can't transfer a ticket to yourself.")
+
+    ticket = reissue_ticket_to(ticket=ticket, new_owner=recipient)
+
+    from apps.tickets.tasks import generate_ticket_pdf_task
+
+    transaction.on_commit(lambda: generate_ticket_pdf_task.delay(str(ticket.id)))
+    return ticket
+
+
+def revoke_tickets_for_order(*, order_id: uuid.UUID | str) -> int:
+    tickets = list(list_tickets_for_order(order_id=order_id).filter(status=Ticket.Status.VALID))
+    if not tickets:
+        return 0
+    Ticket.objects.filter(id__in=[ticket.id for ticket in tickets]).update(
+        status=Ticket.Status.REVOKED
+    )
+    return len(tickets)
 
 
 def mark_pdf_generated(*, ticket: Ticket, pdf_path: str) -> Ticket:

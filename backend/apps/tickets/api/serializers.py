@@ -4,6 +4,19 @@ from apps.tickets.models import Ticket
 from apps.tickets.services import qr_payload_for
 
 
+class TicketTransferSerializer(serializers.Serializer):
+    to_email = serializers.EmailField()
+
+
+class TicketTransferredSerializer(serializers.Serializer):
+    """Deliberately excludes qr_payload: the old owner must not be handed a
+    still-valid scan code for a ticket they no longer hold."""
+
+    id = serializers.UUIDField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    transferred_to = serializers.EmailField(source="owner.email", read_only=True)
+
+
 class TicketSerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     event_id = serializers.UUIDField(read_only=True)

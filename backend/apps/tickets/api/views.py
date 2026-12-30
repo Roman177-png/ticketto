@@ -10,8 +10,13 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.common.exceptions import NotFoundError
 from apps.common.storage import FileNotStoredError, get_file_storage
-from apps.tickets.api.serializers import TicketSerializer
+from apps.tickets.api.serializers import (
+    TicketSerializer,
+    TicketTransferredSerializer,
+    TicketTransferSerializer,
+)
 from apps.tickets.selectors import get_ticket_for_owner, list_tickets_for_owner
+from apps.tickets.services import transfer_ticket
 
 
 class TicketListView(APIView):
@@ -28,6 +33,25 @@ class TicketDetailView(APIView):
         user = cast(User, request.user)
         ticket = get_ticket_for_owner(ticket_id=ticket_id, owner=user)
         return Response(TicketSerializer(ticket).data)
+
+
+class TicketTransferView(APIView):
+    @extend_schema(
+        operation_id="tickets_transfer",
+        request=TicketTransferSerializer,
+        responses={200: TicketTransferredSerializer},
+    )
+    def post(self, request: Request, ticket_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        ticket = get_ticket_for_owner(ticket_id=ticket_id, owner=user)
+
+        serializer = TicketTransferSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        ticket = transfer_ticket(
+            ticket=ticket, from_user=user, to_email=serializer.validated_data["to_email"]
+        )
+        return Response(TicketTransferredSerializer(ticket).data)
 
 
 class TicketPdfDownloadView(APIView):

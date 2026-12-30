@@ -76,3 +76,32 @@ def test_pdf_download_after_the_full_pipeline(paid_order: Order, buyer: User) ->
     assert response.status_code == 200
     assert response["Content-Type"] == "application/pdf"
     assert response.content.startswith(b"%PDF")
+
+
+@pytest.mark.django_db
+def test_transfer_ticket_returns_the_recipients_email_and_no_qr_payload(
+    paid_order: Order, buyer: User
+) -> None:
+    ticket = issue_tickets_for_order(order=paid_order)[0]
+    recipient = register_user(email="recipient@example.com", password="a-strong-password-1")
+
+    response = _client_for(buyer).post(
+        f"/api/tickets/{ticket.id}/transfer/", {"to_email": recipient.email}
+    )
+
+    assert response.status_code == 200
+    assert response.data["transferred_to"] == recipient.email
+    assert "qr_payload" not in response.data
+
+
+@pytest.mark.django_db
+def test_transfer_ticket_requires_ownership(paid_order: Order) -> None:
+    ticket = issue_tickets_for_order(order=paid_order)[0]
+    outsider = register_user(email="outsider@example.com", password="a-strong-password-1")
+    recipient = register_user(email="recipient@example.com", password="a-strong-password-1")
+
+    response = _client_for(outsider).post(
+        f"/api/tickets/{ticket.id}/transfer/", {"to_email": recipient.email}
+    )
+
+    assert response.status_code == 404
