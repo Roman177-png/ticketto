@@ -12,13 +12,18 @@ from apps.common.idempotency import idempotent
 from apps.events.selectors import get_event_for_organization
 from apps.inventory.selectors import get_seat_hold_for_user_by_id
 from apps.orders.api.serializers import (
+    CancellationRefundReportSerializer,
     DiscountApplySerializer,
     DiscountCodeCreateSerializer,
     DiscountCodeSerializer,
     OrderCreateSerializer,
     OrderSerializer,
 )
-from apps.orders.selectors import get_order_for_buyer, list_orders_for_buyer
+from apps.orders.selectors import (
+    get_cancellation_refund_report,
+    get_order_for_buyer,
+    list_orders_for_buyer,
+)
 from apps.orders.services import (
     apply_discount_code,
     cancel_order,
@@ -125,3 +130,18 @@ class DiscountCodeListCreateView(APIView):
             valid_until=data["valid_until"],
         )
         return Response(DiscountCodeSerializer(discount_code).data, status=status.HTTP_201_CREATED)
+
+
+class EventCancellationReportView(APIView):
+    @extend_schema(
+        operation_id="organizations_events_cancellation_report_retrieve",
+        responses={200: CancellationRefundReportSerializer},
+    )
+    def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+        event = get_event_for_organization(organization=organization, event_id=event_id)
+
+        report = get_cancellation_refund_report(event_id=event.id)
+        return Response(CancellationRefundReportSerializer(report).data)
