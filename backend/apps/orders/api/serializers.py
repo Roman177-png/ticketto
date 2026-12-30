@@ -28,6 +28,12 @@ class OrderSerializer(serializers.Serializer):
     items = OrderItemSerializer(many=True, read_only=True)
 
 
+class CancellationRefundReportSerializer(serializers.Serializer):
+    total = serializers.IntegerField(read_only=True)
+    refunded = serializers.IntegerField(read_only=True)
+    pending = serializers.IntegerField(read_only=True)
+
+
 class DiscountApplySerializer(serializers.Serializer):
     code = serializers.CharField(max_length=40)
 

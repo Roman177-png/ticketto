@@ -31,6 +31,11 @@ urlpatterns = [
         "api/organizations/<uuid:organization_id>/events/<uuid:event_id>/checkin/",
         include("apps.checkin.api.urls"),
     ),
+    path(
+        "api/organizations/<uuid:organization_id>/events/<uuid:event_id>/cancellation-report/",
+        include("apps.orders.api.event_report_urls"),
+    ),
+    path("api/resale/listings/", include("apps.resale.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

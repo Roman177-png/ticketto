@@ -1,16 +1,19 @@
+import uuid
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, ValidationError
 from apps.events.models import Event
 from apps.events.selectors import get_price_assignments_for_seats
 from apps.inventory.models import EventSeat, SeatHold
 from apps.inventory.services import release_hold
+from apps.orders.events import OrderRefunded
 from apps.orders.models import DiscountCode, Order, OrderItem
 
 # Flat platform fee, applied to the post-discount subtotal. A per-organizer fee
@@ -201,14 +204,31 @@ def cancel_order(*, order: Order, user: User) -> Order:
     return order
 
 
+@transaction.atomic
+def refund_order_after_event_cancellation(*, order_id: uuid.UUID | str) -> bool:
+    """Idempotent: a retried task, or this order already handled by an earlier
+    attempt, is a no-op rather than a double refund."""
+    order = Order.objects.select_for_update(of=("self",)).filter(id=order_id).first()
+    if order is None or order.status != Order.Status.PAID:
+        return False
+
+    order.status = Order.Status.REFUNDED
+    order.save(update_fields=["status"])
+    transaction.on_commit(lambda: dispatch(OrderRefunded(order_id=order.id)))
+    return True
+
+
 def expire_stale_orders() -> int:
     """Celery-beat sweep: an order whose hold expired or was released without ever
-    reaching payment has no seats behind it anymore, so it can't be paid for."""
+    reaching payment has no seats behind it anymore, so it can't be paid for. A
+    resale order has no hold at all, so it's caught by its own expiry instead."""
     stale_ids = list(
-        Order.objects.filter(
-            status__in=(Order.Status.PENDING, Order.Status.AWAITING_PAYMENT),
-            hold__status__in=(SeatHold.Status.EXPIRED, SeatHold.Status.RELEASED),
-        ).values_list("id", flat=True)
+        Order.objects.filter(status__in=(Order.Status.PENDING, Order.Status.AWAITING_PAYMENT))
+        .filter(
+            Q(hold__status__in=(SeatHold.Status.EXPIRED, SeatHold.Status.RELEASED))
+            | Q(hold__isnull=True, expires_at__lte=timezone.now())
+        )
+        .values_list("id", flat=True)
     )
     for order_id in stale_ids:
         with transaction.atomic():

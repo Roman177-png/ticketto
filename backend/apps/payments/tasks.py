@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.common.events import dispatch
 from apps.payments.events import OrderPaid
 from apps.payments.selectors import list_pending_outbox_events
+from apps.payments.services import refund_payment_for_order
 from config.celery import app
 
 _TASK_OPTIONS = {
@@ -18,6 +19,11 @@ _TASK_OPTIONS = {
 _HANDLERS = {
     "order.paid": lambda payload: dispatch(OrderPaid(order_id=uuid.UUID(payload["order_id"]))),
 }
+
+
+@app.task(name="payments.refund_order_payment", **_TASK_OPTIONS)
+def refund_order_payment_task(order_id: str) -> bool:
+    return refund_payment_for_order(order_id=order_id)
 
 
 @app.task(name="payments.drain_outbox", **_TASK_OPTIONS)

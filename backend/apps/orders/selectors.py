@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -32,6 +33,30 @@ def get_order_by_id(*, order_id: uuid.UUID | str) -> Order | None:
 
 def list_orders_for_buyer(*, buyer: User) -> QuerySet[Order]:
     return Order.objects.filter(buyer=buyer).select_related("event").order_by("-created_at")
+
+
+def list_paid_order_ids_for_event(*, event_id: uuid.UUID | str) -> list[uuid.UUID]:
+    return list(
+        Order.objects.filter(event_id=event_id, status=Order.Status.PAID).values_list(
+            "id", flat=True
+        )
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CancellationRefundReport:
+    total: int
+    refunded: int
+    pending: int
+
+
+def get_cancellation_refund_report(*, event_id: uuid.UUID | str) -> CancellationRefundReport:
+    orders = Order.objects.filter(
+        event_id=event_id, status__in=(Order.Status.PAID, Order.Status.REFUNDED)
+    )
+    refunded = orders.filter(status=Order.Status.REFUNDED).count()
+    pending = orders.filter(status=Order.Status.PAID).count()
+    return CancellationRefundReport(total=refunded + pending, refunded=refunded, pending=pending)
 
 
 def get_active_discount_code(*, event: Event, code: str) -> DiscountCode:

@@ -66,6 +66,18 @@ event page in the organizer dashboard. While it's on:
    event with the waiting room on (`403`) — see
    [ADR 0019](docs/adr/0019-virtual-waiting-room.md).
 
+## Transfers, resale, and cancellation refunds
+
+- A buyer can transfer a valid ticket to another Ticketo account by email
+  from `/tickets`; the old QR code stops working the moment the transfer
+  completes.
+- A buyer can list a valid ticket for resale at or below what they paid for
+  it; anyone can buy it from the event's public page, through the same
+  checkout/payment flow as a first-sale ticket.
+- Cancelling an event refunds every paid order for it automatically, revokes
+  their tickets, and shows a refund count on the organizer's event page — see
+  [ADR 0020](docs/adr/0020-transfers-resale-and-cancellation-refunds.md).
+
 ## Project layout
 
 ```

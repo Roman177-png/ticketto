@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CancellationRefundReport,
   CheckInSyncRequest,
   DiscountCode,
   DiscountCodeCreate,
@@ -557,6 +558,99 @@ export function useOrganizationsEventsRetrieve<TData = Awaited<ReturnType<typeof
   const queryOptions = getOrganizationsEventsRetrieveQueryOptions(organizationId,eventId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsEventsCancellationReportRetrieve = (
+    organizationId: string,
+    eventId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<CancellationRefundReport>(
+      {url: `/api/organizations/${organizationId}/events/${eventId}/cancellation-report/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsEventsCancellationReportRetrieveQueryKey = (organizationId: string,
+    eventId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/events/${eventId}/cancellation-report/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, unknown>;
+    }
+
+
+export const getOrganizationsEventsCancellationReportRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError = unknown>(organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsEventsCancellationReportRetrieveQueryKey(organizationId,eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>> = ({ signal }) => organizationsEventsCancellationReportRetrieve(organizationId,eventId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined && eventId !== null && eventId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> }
+}
+
+export type OrganizationsEventsCancellationReportRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>>
+export type OrganizationsEventsCancellationReportRetrieveQueryError = unknown
+
+
+export function useOrganizationsEventsCancellationReportRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> }
+export function useOrganizationsEventsCancellationReportRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> }
+export function useOrganizationsEventsCancellationReportRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> }
+export function useOrganizationsEventsCancellationReportRetrieve<TData = Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError = unknown>(
+ organizationId: string,
+    eventId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> } {
+
+  const queryOptions = getOrganizationsEventsCancellationReportRetrieveQueryOptions(organizationId,eventId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsEventsCancellationReportRetrieve>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

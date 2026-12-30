@@ -10,7 +10,7 @@ from apps.orders.models import Order
 from apps.orders.services import create_order_from_hold
 from apps.payments.gateway import InvalidWebhookSignatureError, fake_payment_gateway
 from apps.payments.models import OutboxEvent, Payment, ProcessedWebhookEvent
-from apps.payments.services import handle_webhook_event, start_payment
+from apps.payments.services import handle_webhook_event, refund_payment_for_order, start_payment
 
 
 def _completed_payload(payment: Payment, event_id: str = "evt_1") -> bytes:
@@ -136,6 +136,48 @@ def test_payment_confirmed_after_the_hold_expired_is_refunded_automatically(
     assert payment.provider_session_id in fake_payment_gateway.refunded_session_ids
     assert Order.objects.get(id=checked_out_order.id).status == Order.Status.EXPIRED
     assert not OutboxEvent.objects.filter(event_type="order.paid").exists()
+
+
+@pytest.mark.django_db
+def test_refund_payment_for_order_calls_the_gateway_and_marks_it_refunded(
+    checked_out_order: Order, buyer: User
+) -> None:
+    payment, _ = start_payment(
+        order=checked_out_order,
+        user=buyer,
+        success_url="https://app.test/s",
+        cancel_url="https://app.test/c",
+    )
+    handle_webhook_event(payload=_completed_payload(payment), signature="valid")
+
+    refunded = refund_payment_for_order(order_id=checked_out_order.id)
+
+    payment.refresh_from_db()
+    assert refunded is True
+    assert payment.status == Payment.Status.REFUNDED
+    assert payment.provider_session_id in fake_payment_gateway.refunded_session_ids
+
+
+@pytest.mark.django_db
+def test_refund_payment_for_order_is_idempotent(checked_out_order: Order, buyer: User) -> None:
+    payment, _ = start_payment(
+        order=checked_out_order,
+        user=buyer,
+        success_url="https://app.test/s",
+        cancel_url="https://app.test/c",
+    )
+    handle_webhook_event(payload=_completed_payload(payment), signature="valid")
+
+    assert refund_payment_for_order(order_id=checked_out_order.id) is True
+    assert refund_payment_for_order(order_id=checked_out_order.id) is False
+    assert len(fake_payment_gateway.refunded_session_ids) == 1
+
+
+@pytest.mark.django_db
+def test_refund_payment_for_order_with_no_payment_is_a_no_op(checked_out_order: Order) -> None:
+    refunded = refund_payment_for_order(order_id=checked_out_order.id)
+
+    assert refunded is False
 
 
 @pytest.mark.django_db

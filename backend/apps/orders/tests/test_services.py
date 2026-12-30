@@ -27,6 +27,7 @@ from apps.orders.services import (
     create_discount_code,
     create_order_from_hold,
     expire_stale_orders,
+    refund_order_after_event_cancellation,
 )
 from apps.organizations.models import Organization
 from apps.venues.models import Seat
@@ -263,3 +264,63 @@ def test_discount_code_race_allows_exactly_one_use(organization: Organization) -
 
     assert results.count("success") == 1
     assert DiscountCode.objects.get(id=code.id).used_count == 1
+
+
+@pytest.mark.django_db
+def test_refund_order_after_event_cancellation_marks_it_refunded(
+    held_seats: SeatHold, buyer: User
+) -> None:
+    order = create_order_from_hold(hold=held_seats, user=buyer)
+    order.status = Order.Status.PAID
+    order.save(update_fields=["status"])
+
+    refunded = refund_order_after_event_cancellation(order_id=order.id)
+
+    assert refunded is True
+    assert Order.objects.get(id=order.id).status == Order.Status.REFUNDED
+
+
+@pytest.mark.django_db
+def test_refund_order_after_event_cancellation_is_idempotent(
+    held_seats: SeatHold, buyer: User
+) -> None:
+    order = create_order_from_hold(hold=held_seats, user=buyer)
+    order.status = Order.Status.PAID
+    order.save(update_fields=["status"])
+
+    assert refund_order_after_event_cancellation(order_id=order.id) is True
+    assert refund_order_after_event_cancellation(order_id=order.id) is False
+
+
+@pytest.mark.django_db
+def test_refund_order_after_event_cancellation_skips_an_unpaid_order(
+    held_seats: SeatHold, buyer: User
+) -> None:
+    order = create_order_from_hold(hold=held_seats, user=buyer)
+
+    refunded = refund_order_after_event_cancellation(order_id=order.id)
+
+    assert refunded is False
+    assert Order.objects.get(id=order.id).status == Order.Status.PENDING
+
+
+@pytest.mark.django_db
+def test_expire_stale_orders_also_catches_holdless_orders_past_their_deadline(
+    on_sale_event: Event, buyer: User
+) -> None:
+    order = Order.objects.create(
+        event=on_sale_event,
+        buyer=buyer,
+        kind=Order.Kind.RESALE,
+        currency="USD",
+        subtotal_amount=Decimal("10.00"),
+        discount_amount=Decimal(0),
+        service_fee_amount=Decimal(0),
+        total_amount=Decimal("10.00"),
+        expires_at=timezone.now() - timedelta(minutes=1),
+    )
+
+    expired = expire_stale_orders()
+
+    assert expired == 1
+    assert Order.objects.get(id=order.id).status == Order.Status.EXPIRED

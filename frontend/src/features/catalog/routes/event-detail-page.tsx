@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useCatalogEventsRetrieve } from "@/api/generated/catalog/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ResaleListings } from "@/features/catalog/components/resale-listings";
 import { categoryLabel } from "@/features/catalog/lib/categories";
 
 export function EventDetailPage() {
@@ -98,6 +99,8 @@ export function EventDetailPage() {
             ))}
           </div>
         </div>
+
+        <ResaleListings eventId={data.id} />
       </div>
     </div>
   );

@@ -54,6 +54,10 @@ class Order(BaseModel):
         CANCELLED = "cancelled", "Cancelled"
         REFUNDED = "refunded", "Refunded"
 
+    class Kind(models.TextChoices):
+        PRIMARY = "primary", "Primary"
+        RESALE = "resale", "Resale"
+
     event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="orders")
     buyer = models.ForeignKey(User, on_delete=models.PROTECT, related_name="orders")
     hold = models.OneToOneField(
@@ -63,6 +67,7 @@ class Order(BaseModel):
         DiscountCode, on_delete=models.PROTECT, null=True, blank=True, related_name="orders"
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.PRIMARY)
     currency = models.CharField(max_length=3)
     subtotal_amount = models.DecimalField(max_digits=10, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)

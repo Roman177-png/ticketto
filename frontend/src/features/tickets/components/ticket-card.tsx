@@ -8,6 +8,8 @@ import type { Ticket } from "@/api/generated/models";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { downloadTicketPdf } from "@/features/tickets/api/download-ticket-pdf";
+import { ResellTicketDialog } from "@/features/tickets/components/resell-ticket-dialog";
+import { TransferTicketDialog } from "@/features/tickets/components/transfer-ticket-dialog";
 
 function tintFor(id: string): number {
   let hash = 0;
@@ -85,16 +87,24 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
             Show this code at the entrance for scanning.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          isLoading={isDownloading}
-          disabled={!ticket.pdf_ready}
-          onClick={handleDownload}
-        >
-          {!isDownloading && <Download className="size-4" />}
-          {ticket.pdf_ready ? "PDF" : "Preparing…"}
-        </Button>
+        <div className="flex items-center gap-2">
+          {!isRevoked && (
+            <>
+              <TransferTicketDialog ticketId={ticket.id} />
+              <ResellTicketDialog ticketId={ticket.id} />
+            </>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            isLoading={isDownloading}
+            disabled={!ticket.pdf_ready}
+            onClick={handleDownload}
+          >
+            {!isDownloading && <Download className="size-4" />}
+            {ticket.pdf_ready ? "PDF" : "Preparing…"}
+          </Button>
+        </div>
       </div>
     </motion.div>
   );

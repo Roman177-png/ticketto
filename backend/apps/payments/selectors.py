@@ -21,5 +21,9 @@ def get_payment_for_order(*, order_id: uuid.UUID | str) -> Payment:
     return payment
 
 
+def get_payment_for_order_or_none(*, order_id: uuid.UUID | str) -> Payment | None:
+    return Payment.objects.filter(order_id=order_id).first()
+
+
 def list_pending_outbox_events(*, limit: int = 100) -> QuerySet[OutboxEvent]:
     return OutboxEvent.objects.filter(processed_at__isnull=True).order_by("created_at")[:limit]

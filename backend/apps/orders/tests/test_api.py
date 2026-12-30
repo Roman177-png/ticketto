@@ -13,6 +13,7 @@ from apps.events.models import Event
 from apps.inventory.models import SeatHold
 from apps.inventory.services import hold_seats
 from apps.orders.models import DiscountCode, Order
+from apps.organizations.models import Organization
 from apps.venues.models import Seat
 
 
@@ -154,3 +155,29 @@ def test_apply_discount_code_via_api(
 
     assert response.status_code == 200
     assert response.data["discount_amount"] == "5.00"
+
+
+@pytest.mark.django_db
+def test_owner_can_see_the_cancellation_refund_report(
+    organization: Organization, owner: User, event: Event, held_seats: SeatHold, buyer: User
+) -> None:
+    order = _client_for(buyer).post("/api/orders/", {"hold_id": str(held_seats.id)})
+    Order.objects.filter(id=order.data["id"]).update(status=Order.Status.PAID)
+
+    url = f"/api/organizations/{organization.id}/events/{event.id}/cancellation-report/"
+    response = _client_for(owner).get(url)
+
+    assert response.status_code == 200
+    assert response.data == {"total": 1, "refunded": 0, "pending": 1}
+
+
+@pytest.mark.django_db
+def test_non_managing_member_cannot_see_the_cancellation_refund_report(
+    organization: Organization, event: Event
+) -> None:
+    outsider = register_user(email="outsider@example.com", password="a-strong-password-1")
+    url = f"/api/organizations/{organization.id}/events/{event.id}/cancellation-report/"
+
+    response = _client_for(outsider).get(url)
+
+    assert response.status_code in (403, 404)
