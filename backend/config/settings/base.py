@@ -144,6 +144,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "waitingroom.admit_next_batch",
         "schedule": 5.0,
     },
+    "release-stale-resale-listings": {
+        "task": "resale.release_stale_listings",
+        "schedule": 60.0,
+    },
 }
 
 STATIC_URL = "static/"
