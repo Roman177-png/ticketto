@@ -5,7 +5,7 @@ from django.db import transaction
 from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, ValidationError
 from apps.common.money import Money
-from apps.events.events import EventCatalogChanged
+from apps.events.events import EventCancelled, EventCatalogChanged
 from apps.events.models import Event, PriceAssignment, PriceTier
 from apps.organizations.models import Organization
 from apps.venues.models import GeneralAdmissionZone, Seat, Venue
@@ -98,6 +98,9 @@ def transition_event(*, event: Event, to_status: str) -> Event:
         from apps.inventory.tasks import generate_event_inventory_task
 
         transaction.on_commit(lambda: generate_event_inventory_task.delay(str(event.id)))
+
+    if to_status == Event.Status.CANCELLED:
+        transaction.on_commit(lambda: dispatch(EventCancelled(event_id=event.id)))
 
     transaction.on_commit(lambda: dispatch(EventCatalogChanged(event_id=event.id)))
     return event
