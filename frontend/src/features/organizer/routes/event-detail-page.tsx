@@ -6,6 +6,7 @@ import {
   useOrganizationsEventsRetrieve,
 } from "@/api/generated/organizations/organizations";
 import { Button } from "@/components/ui/button";
+import { CancellationRefundReport } from "@/features/organizer/components/cancellation-refund-report";
 import { CreatePriceTierDialog } from "@/features/organizer/components/create-price-tier-dialog";
 import { EventStatusBadge } from "@/features/organizer/components/event-status-badge";
 import { EventTransitionButtons } from "@/features/organizer/components/event-transition-buttons";
@@ -66,6 +67,10 @@ export function EventDetailPage() {
       </dl>
 
       <WaitingRoomToggle organizationId={organizationId!} eventId={eventId!} />
+
+      {event.data.status === "cancelled" && (
+        <CancellationRefundReport organizationId={organizationId!} eventId={eventId!} />
+      )}
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
