@@ -13,4 +13,5 @@ export interface PublicPriceTier {
   readonly price_amount: string;
   readonly price_currency: string;
   readonly color: string;
+  readonly total_price_amount: number;
 }

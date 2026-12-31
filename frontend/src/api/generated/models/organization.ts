@@ -11,5 +11,8 @@ export interface Organization {
   readonly name: string;
   /** @pattern ^[-a-zA-Z0-9_]+$ */
   readonly slug: string;
+  readonly stripe_connected: boolean;
+  readonly charges_enabled: boolean;
+  readonly payouts_enabled: boolean;
   readonly created_at: string;
 }
