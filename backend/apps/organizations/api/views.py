@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.audit.services import record_action
 from apps.common.api.pagination import paginated_response_serializer
 from apps.common.ordering import resolve_ordering
 from apps.common.pagination import DefaultTablePagination
@@ -111,6 +112,14 @@ class MembershipDetailView(APIView):
             membership_id=str(membership_id),
             role=serializer.validated_data["role"],
         )
+        record_action(
+            organization=organization,
+            actor=user,
+            action="member.role_changed",
+            target_type="membership",
+            target_id=str(membership.id),
+            metadata={"role": membership.role},
+        )
         return Response(MembershipSerializer(membership).data)
 
     @extend_schema(responses={204: None})
@@ -120,6 +129,13 @@ class MembershipDetailView(APIView):
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         remove_member(organization=organization, actor=user, membership_id=str(membership_id))
+        record_action(
+            organization=organization,
+            actor=user,
+            action="member.removed",
+            target_type="membership",
+            target_id=str(membership_id),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -154,6 +170,14 @@ class InvitationListCreateView(APIView):
         invitation = invite_member(
             organization=organization, invited_by=user, **serializer.validated_data
         )
+        record_action(
+            organization=organization,
+            actor=user,
+            action="member.invited",
+            target_type="invitation",
+            target_id=str(invitation.id),
+            metadata={"email": invitation.email, "role": invitation.role},
+        )
         return Response(InvitationSerializer(invitation).data, status=status.HTTP_201_CREATED)
 
 
@@ -165,6 +189,13 @@ class InvitationDetailView(APIView):
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         revoke_invitation(organization=organization, actor=user, invitation_id=str(invitation_id))
+        record_action(
+            organization=organization,
+            actor=user,
+            action="invitation.revoked",
+            target_type="invitation",
+            target_id=str(invitation_id),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
