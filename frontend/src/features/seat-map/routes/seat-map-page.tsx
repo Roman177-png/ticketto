@@ -71,7 +71,10 @@ export function SeatMapPage() {
     () => seats.filter((seat) => selectedIds.has(seat.seat_id)),
     [seats, selectedIds],
   );
-  const total = selectedSeats.reduce((sum, seat) => sum + Number(seat.price_amount ?? 0), 0);
+  const total = selectedSeats.reduce(
+    (sum, seat) => sum + Number(seat.total_price_amount ?? seat.price_amount ?? 0),
+    0,
+  );
   const currency = selectedSeats[0]?.price_currency ?? "USD";
 
   const toggleSeat = (seat: SeatMapEntry) => {
@@ -196,7 +199,7 @@ export function SeatMapPage() {
             </p>
             <p className="text-muted-foreground">
               {hovered.seat.status === "available"
-                ? money(hovered.seat.price_amount, hovered.seat.price_currency)
+                ? `${money(hovered.seat.total_price_amount ?? hovered.seat.price_amount, hovered.seat.price_currency)} incl. fee`
                 : hovered.seat.status}
             </p>
           </div>

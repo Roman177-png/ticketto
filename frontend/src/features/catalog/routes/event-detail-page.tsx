@@ -92,8 +92,11 @@ export function EventDetailPage() {
                   />
                   {tier.name}
                 </span>
-                <span className="font-display text-lg font-semibold">
-                  {tier.price_amount} {tier.price_currency}
+                <span className="flex flex-col items-end">
+                  <span className="font-display text-lg font-semibold">
+                    {tier.total_price_amount} {tier.price_currency}
+                  </span>
+                  <span className="text-xs text-muted-foreground">incl. service fee</span>
                 </span>
               </div>
             ))}

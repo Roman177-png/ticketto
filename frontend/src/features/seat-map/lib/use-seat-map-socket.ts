@@ -17,6 +17,8 @@ export interface SeatMapEntry {
   price_tier_color: string | null;
   price_amount: string | null;
   price_currency: string | null;
+  service_fee_amount: string | null;
+  total_price_amount: string | null;
 }
 
 type SnapshotMessage = { type: "seat.snapshot"; seats: SeatMapEntry[] };
