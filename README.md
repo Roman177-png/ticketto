@@ -32,6 +32,20 @@ make test       # pytest + frontend build
 make fmt         # ruff format + prettier
 ```
 
+### End-to-end tests
+
+```bash
+make up
+docker compose exec backend python manage.py seed_demo
+cd frontend
+npx playwright install --with-deps chromium
+npm run e2e
+```
+
+Covers a full purchase (fake payment gateway, same webhook path Stripe uses in
+production), a ticket scan, and the organizer panel. Runs in CI against the
+same `docker compose` stack.
+
 ## Scanner offline scenario
 
 The scanner (`/scanner`) is a PWA scoped to work with no network at the gate:
@@ -102,6 +116,25 @@ event page in the organizer dashboard. While it's on:
   one event, proving no seat is ever sold twice — see
   [docs/load-test.md](docs/load-test.md) and
   [ADR 0022](docs/adr/0022-observability-security-and-load-test.md).
+
+## Production build and deploy
+
+`backend/Dockerfile.prod` and `frontend/Dockerfile.prod` build production images
+(gunicorn + uvicorn workers behind an ASGI app, nginx for the frontend static
+build). `docker-compose.prod.yml` runs the whole stack on a single host;
+`render.yaml` is a Render blueprint for the same images. See
+[docs/deploy.md](docs/deploy.md) for the full walkthrough and
+[ADR 0023](docs/adr/0023-e2e-tests-and-production-build.md) for the reasoning.
+
+Demo accounts, seeded with `manage.py seed_demo` (password `DemoPass123!` for
+all of them):
+
+| Role     | Email                      |
+| -------- | -------------------------- |
+| Owner    | demo-owner@example.com     |
+| Manager  | demo-manager@example.com   |
+| Scanner  | demo-scanner@example.com   |
+| Buyer    | demo-buyer@example.com     |
 
 ## Project layout
 
