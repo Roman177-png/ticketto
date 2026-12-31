@@ -21,6 +21,8 @@ import { EventsListPage } from "@/features/organizer/routes/events-list-page";
 import { MembersPage } from "@/features/organizer/routes/members-page";
 import { OrganizationsPage } from "@/features/organizer/routes/organizations-page";
 import { VenuesPage } from "@/features/organizer/routes/venues-page";
+import { OrderCancelPage } from "@/features/orders/routes/order-cancel-page";
+import { OrderSuccessPage } from "@/features/orders/routes/order-success-page";
 import { MyTicketsPage } from "@/features/tickets/routes/my-tickets-page";
 import { VenueLayoutEditorPage } from "@/features/venue-editor/routes/venue-layout-editor-page";
 
@@ -87,7 +89,11 @@ export const router = createBrowserRouter([
       },
       {
         element: <PublicLayout />,
-        children: [{ path: "tickets", element: <MyTicketsPage /> }],
+        children: [
+          { path: "tickets", element: <MyTicketsPage /> },
+          { path: "orders/:orderId/success", element: <OrderSuccessPage /> },
+          { path: "orders/:orderId/cancel", element: <OrderCancelPage /> },
+        ],
       },
     ],
   },
