@@ -1,17 +1,50 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
+from apps.billing.models import PlatformFeeSettings
+from apps.billing.selectors import get_fee_settings
+from apps.billing.services import calculate_service_fee
+from apps.common.money import Money
 from apps.events.models import Event
 
 
-class PublicPriceTierSerializer(serializers.Serializer):
+class _FeeAwareSerializer(serializers.Serializer):
+    # Caches PlatformFeeSettings on the serializer instance: DRF reuses one child
+    # instance across every item of a `many=True` list, so this still means a single
+    # query for the whole page rather than one per event or price tier.
+
+    def _fee_settings(self) -> PlatformFeeSettings:
+        cached: PlatformFeeSettings | None = getattr(self, "_cached_fee_settings", None)
+        if cached is None:
+            cached = get_fee_settings()
+            self._cached_fee_settings = cached
+        return cached
+
+    def _total_price(self, *, price_amount: Decimal, price_currency: str) -> Decimal:
+        fee = calculate_service_fee(
+            net_subtotal=Money(price_amount, price_currency),
+            ticket_count=1,
+            settings_row=self._fee_settings(),
+        )
+        return price_amount + fee.total.amount
+
+
+class PublicPriceTierSerializer(_FeeAwareSerializer):
     id = serializers.UUIDField(read_only=True)
     name = serializers.CharField(read_only=True)
     price_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     price_currency = serializers.CharField(read_only=True)
     color = serializers.CharField(read_only=True)
+    total_price_amount = serializers.SerializerMethodField()
+
+    def get_total_price_amount(self, tier: object) -> Decimal:
+        return self._total_price(
+            price_amount=tier.price_amount, price_currency=tier.price_currency  # type: ignore[attr-defined]
+        )
 
 
-class PublicEventListSerializer(serializers.Serializer):
+class PublicEventListSerializer(_FeeAwareSerializer):
     id = serializers.UUIDField(read_only=True)
     name = serializers.CharField(read_only=True)
     category = serializers.CharField(read_only=True)
@@ -25,9 +58,21 @@ class PublicEventListSerializer(serializers.Serializer):
     max_price = serializers.DecimalField(
         max_digits=10, decimal_places=2, read_only=True, allow_null=True
     )
+    total_min_price = serializers.SerializerMethodField()
+    total_max_price = serializers.SerializerMethodField()
+
+    def get_total_min_price(self, event: object) -> Decimal | None:
+        if event.min_price is None:  # type: ignore[attr-defined]
+            return None
+        return self._total_price(price_amount=event.min_price, price_currency="PLN")  # type: ignore[attr-defined]
+
+    def get_total_max_price(self, event: object) -> Decimal | None:
+        if event.max_price is None:  # type: ignore[attr-defined]
+            return None
+        return self._total_price(price_amount=event.max_price, price_currency="PLN")  # type: ignore[attr-defined]
 
 
-class PublicEventDetailSerializer(serializers.Serializer):
+class PublicEventDetailSerializer(_FeeAwareSerializer):
     id = serializers.UUIDField(read_only=True)
     name = serializers.CharField(read_only=True)
     description = serializers.CharField(read_only=True)

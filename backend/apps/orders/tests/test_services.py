@@ -80,8 +80,27 @@ def test_checkout_order_applies_the_service_fee(held_seats: SeatHold, buyer: Use
     checked_out = checkout_order(order=order, user=buyer)
 
     assert checked_out.status == Order.Status.AWAITING_PAYMENT
-    assert checked_out.service_fee_amount == Decimal("2.50")
-    assert checked_out.total_amount == Decimal("52.50")
+    assert checked_out.platform_commission_amount == Decimal("1.00")
+    assert checked_out.payment_markup_amount == Decimal("0.95")
+    assert checked_out.service_fee_amount == Decimal("1.95")
+    assert checked_out.total_amount == Decimal("51.95")
+
+
+@pytest.mark.django_db
+def test_checkout_order_charges_no_fee_for_a_free_ticket(
+    on_sale_event: Event, buyer: User
+) -> None:
+    from apps.events.models import PriceTier
+
+    PriceTier.objects.filter(event=on_sale_event).update(price_amount=Decimal("0.00"))
+    seats = list(Seat.objects.filter(event_seats__event=on_sale_event).order_by("label"))
+    hold = hold_seats(event=on_sale_event, user=buyer, seat_ids=[seats[0].id])
+    order = create_order_from_hold(hold=hold, user=buyer)
+
+    checked_out = checkout_order(order=order, user=buyer)
+
+    assert checked_out.service_fee_amount == Decimal("0.00")
+    assert checked_out.total_amount == Decimal("0.00")
 
 
 @pytest.mark.django_db

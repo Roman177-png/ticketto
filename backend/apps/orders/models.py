@@ -71,6 +71,8 @@ class Order(BaseModel):
     currency = models.CharField(max_length=3)
     subtotal_amount = models.DecimalField(max_digits=10, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    platform_commission_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    payment_markup_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     service_fee_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     expires_at = models.DateTimeField(null=True, blank=True)

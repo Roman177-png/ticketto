@@ -3,7 +3,10 @@ import uuid
 from django.db.models import QuerySet
 
 from apps.accounts.models import User
+from apps.billing.selectors import get_fee_settings
+from apps.billing.services import calculate_service_fee
 from apps.common.exceptions import NotFoundError
+from apps.common.money import Money
 from apps.events.models import Event, PriceAssignment
 from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
 
@@ -55,11 +58,22 @@ def list_public_seat_map(*, event: Event) -> list[dict]:
         ).select_related("price_tier")
     }
 
+    fee_settings = get_fee_settings()
     entries = []
     for event_seat in event_seats:
         seat = event_seat.seat
         assignment = assignment_by_seat_id.get(seat.id)
         tier = assignment.price_tier if assignment else None
+        service_fee_amount = None
+        total_price_amount = None
+        if tier is not None:
+            fee = calculate_service_fee(
+                net_subtotal=Money(tier.price_amount, tier.price_currency),
+                ticket_count=1,
+                settings_row=fee_settings,
+            )
+            service_fee_amount = fee.total.amount
+            total_price_amount = tier.price_amount + fee.total.amount
         entries.append(
             {
                 "seat_id": seat.id,
@@ -74,6 +88,8 @@ def list_public_seat_map(*, event: Event) -> list[dict]:
                 "price_tier_color": tier.color if tier else None,
                 "price_amount": tier.price_amount if tier else None,
                 "price_currency": tier.price_currency if tier else None,
+                "service_fee_amount": service_fee_amount,
+                "total_price_amount": total_price_amount,
             }
         )
     return entries

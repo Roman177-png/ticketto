@@ -7,18 +7,16 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.billing.services import calculate_service_fee
 from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, ValidationError
+from apps.common.money import Money
 from apps.events.models import Event
 from apps.events.selectors import get_price_assignments_for_seats
 from apps.inventory.models import EventSeat, SeatHold
 from apps.inventory.services import release_hold
 from apps.orders.events import OrderRefunded
 from apps.orders.models import DiscountCode, Order, OrderItem
-
-# Flat platform fee, applied to the post-discount subtotal. A per-organizer fee
-# schedule would belong on Event/Organization; out of scope for now.
-SERVICE_FEE_RATE = Decimal("0.05")
 
 _CENTS = Decimal("0.01")
 
@@ -181,11 +179,24 @@ def checkout_order(*, order: Order, user: User) -> Order:
 
     with transaction.atomic():
         net = order.subtotal_amount - order.discount_amount
-        service_fee = _round(net * SERVICE_FEE_RATE)
-        order.service_fee_amount = service_fee
-        order.total_amount = _round(net + service_fee)
+        ticket_count = order.items.count()
+        fee = calculate_service_fee(
+            net_subtotal=Money(net, order.currency), ticket_count=ticket_count
+        )
+        order.platform_commission_amount = fee.platform_commission.amount
+        order.payment_markup_amount = fee.payment_markup.amount
+        order.service_fee_amount = fee.total.amount
+        order.total_amount = _round(net + fee.total.amount)
         order.status = Order.Status.AWAITING_PAYMENT
-        order.save(update_fields=["service_fee_amount", "total_amount", "status"])
+        order.save(
+            update_fields=[
+                "platform_commission_amount",
+                "payment_markup_amount",
+                "service_fee_amount",
+                "total_amount",
+                "status",
+            ]
+        )
     return order
 
 
