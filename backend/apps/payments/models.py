@@ -10,6 +10,7 @@ class Payment(BaseModel):
         SUCCEEDED = "succeeded", "Succeeded"
         FAILED = "failed", "Failed"
         REFUNDED = "refunded", "Refunded"
+        DISPUTED = "disputed", "Disputed"
 
     order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="payment")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
@@ -17,6 +18,12 @@ class Payment(BaseModel):
     provider_session_id = models.CharField(max_length=200, unique=True)
     amount_total = models.DecimalField(max_digits=10, decimal_places=2)
     currency = models.CharField(max_length=3)
+    # Filled in once the webhook confirms the charge: the processor's actual cut,
+    # and what the platform kept after it (service fee minus that cut).
+    processor_fee_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    margin_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.order_id} / {self.status}"
