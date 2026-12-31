@@ -3,6 +3,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
+    path("", include("django_prometheus.urls")),
     path("admin/", admin.site.urls),
     path("api/", include("apps.common.api.urls")),
     path("api/auth/", include("apps.accounts.api.urls")),
@@ -39,6 +40,10 @@ urlpatterns = [
     path(
         "api/organizations/<uuid:organization_id>/events/<uuid:event_id>/analytics/",
         include("apps.analytics.api.urls"),
+    ),
+    path(
+        "api/organizations/<uuid:organization_id>/audit-log/",
+        include("apps.audit.api.urls"),
     ),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

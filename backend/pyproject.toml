@@ -22,6 +22,8 @@ dependencies = [
     "cryptography>=43.0",
     "qrcode[pil]>=8.0",
     "reportlab>=4.2",
+    "sentry-sdk>=2.18",
+    "django-prometheus>=2.3",
 ]
 
 [tool.uv]
