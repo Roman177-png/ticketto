@@ -40,11 +40,16 @@ export function EventDetailPage() {
           <h1 className="font-display text-2xl font-semibold">{event.data.name}</h1>
           <EventStatusBadge status={event.data.status} />
         </div>
-        <EventTransitionButtons
-          organizationId={organizationId!}
-          eventId={eventId!}
-          status={event.data.status}
-        />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link to={`/organizer/${organizationId}/events/${eventId}/analytics`}>Analytics</Link>
+          </Button>
+          <EventTransitionButtons
+            organizationId={organizationId!}
+            eventId={eventId!}
+            status={event.data.status}
+          />
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

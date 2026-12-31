@@ -736,6 +736,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
           description: ''
+  /api/organizations/{organization_id}/events/{event_id}/analytics/orders-export/:
+    get:
+      operationId: organizations_events_analytics_orders_export_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/organizations/{organization_id}/events/{event_id}/analytics/overview/:
+    get:
+      operationId: organizations_events_analytics_overview_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAnalyticsOverview'
+          description: ''
+  /api/organizations/{organization_id}/events/{event_id}/analytics/seat-occupancy/:
+    get:
+      operationId: organizations_events_analytics_seat_occupancy_list
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SeatOccupancyPoint'
+          description: ''
   /api/organizations/{organization_id}/events/{event_id}/cancellation-report/:
     get:
       operationId: organizations_events_cancellation_report_retrieve
@@ -1818,6 +1897,23 @@ components:
         * `conference` - Conference
         * `festival` - Festival
         * `other` - Other
+    CheckInRate:
+      type: object
+      properties:
+        tickets_valid:
+          type: integer
+          readOnly: true
+        checked_in:
+          type: integer
+          readOnly: true
+        percentage:
+          type: number
+          format: double
+          readOnly: true
+      required:
+      - checked_in
+      - percentage
+      - tickets_valid
     CheckInSyncRequest:
       type: object
       properties:
@@ -1839,6 +1935,24 @@ components:
           readOnly: true
       required:
       - checkout_url
+    DailySalesPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          readOnly: true
+        tickets_sold:
+          type: integer
+          readOnly: true
+        revenue_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - date
+      - revenue_amount
+      - tickets_sold
     DiscountApply:
       type: object
       properties:
@@ -1986,6 +2100,27 @@ components:
       - status
       - venue_id
       - venue_name
+    EventAnalyticsOverview:
+      type: object
+      properties:
+        sales_over_time:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailySalesPoint'
+          readOnly: true
+        revenue_per_tier:
+          type: array
+          items:
+            $ref: '#/components/schemas/TierRevenue'
+          readOnly: true
+        checkin_rate:
+          allOf:
+          - $ref: '#/components/schemas/CheckInRate'
+          readOnly: true
+      required:
+      - checkin_rate
+      - revenue_per_tier
+      - sales_over_time
     EventCreate:
       type: object
       properties:
@@ -2912,6 +3047,37 @@ components:
       - label
       - x
       - y
+    SeatOccupancyPoint:
+      type: object
+      properties:
+        seat_id:
+          type: string
+          format: uuid
+          readOnly: true
+        row_name:
+          type: string
+          readOnly: true
+        seat_label:
+          type: string
+          readOnly: true
+        x:
+          type: number
+          format: double
+          readOnly: true
+        y:
+          type: number
+          format: double
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+      required:
+      - row_name
+      - seat_id
+      - seat_label
+      - status
+      - x
+      - y
     SeatTypeEnum:
       enum:
       - standard
@@ -3013,6 +3179,33 @@ components:
       - id
       - status
       - transferred_to
+    TierRevenue:
+      type: object
+      properties:
+        price_tier_id:
+          type: string
+          format: uuid
+          readOnly: true
+        price_tier_name:
+          type: string
+          readOnly: true
+        tickets_sold:
+          type: integer
+          readOnly: true
+        revenue_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        revenue_currency:
+          type: string
+          readOnly: true
+      required:
+      - price_tier_id
+      - price_tier_name
+      - revenue_amount
+      - revenue_currency
+      - tickets_sold
     ToStatusEnum:
       enum:
       - draft

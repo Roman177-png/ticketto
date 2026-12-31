@@ -148,6 +148,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "resale.release_stale_listings",
         "schedule": 60.0,
     },
+    "recompute-daily-sales": {
+        "task": "analytics.recompute_daily_sales",
+        "schedule": 600.0,
+    },
 }
 
 STATIC_URL = "static/"
