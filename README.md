@@ -88,6 +88,21 @@ event page in the organizer dashboard. While it's on:
   are read live since both are cheap, bounded queries — see
   [ADR 0021](docs/adr/0021-organizer-analytics.md).
 
+## Observability, security, and load testing
+
+- Sentry (backend and frontend) and Prometheus metrics (`/metrics`), both
+  optional and off by default — set `SENTRY_DSN` / `VITE_SENTRY_DSN` to turn
+  on error tracking; demo mode and CI run with neither.
+- An audit log of organizer actions (event transitions, discount codes, team
+  membership changes) is visible under "Audit log" in the organizer sidebar.
+- Security headers (CSP, `X-Frame-Options`, `Referrer-Policy`) and dedicated
+  rate limits on seat-hold creation, order creation/checkout, and resale
+  purchase.
+- A Locust load test (`locust/`) simulates 500 buyers racing for 100 seats on
+  one event, proving no seat is ever sold twice — see
+  [docs/load-test.md](docs/load-test.md) and
+  [ADR 0022](docs/adr/0022-observability-security-and-load-test.md).
+
 ## Project layout
 
 ```
