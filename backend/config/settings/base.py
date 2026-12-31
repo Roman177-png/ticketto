@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
     "apps.common",
+    "apps.billing",
     "apps.accounts",
     "apps.organizations",
     "apps.venues",
