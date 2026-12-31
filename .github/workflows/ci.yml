@@ -99,6 +99,7 @@ jobs:
           done
           echo "frontend never became ready" >&2
           exit 1
+      - run: docker compose exec -T backend python manage.py migrate
       - run: docker compose exec -T backend python manage.py seed_demo
       - uses: actions/setup-node@v4
         with:
