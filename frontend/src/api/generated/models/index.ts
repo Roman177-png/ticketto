@@ -7,6 +7,7 @@
  */
 
 export * from './accessToken';
+export * from './auditLogEntry';
 export * from './cancellationRefundReport';
 export * from './catalogEventsListParams';
 export * from './categoryEnum';
@@ -40,12 +41,14 @@ export * from './orderCreate';
 export * from './orderItem';
 export * from './organization';
 export * from './organizationCreate';
+export * from './organizationsAuditLogListParams';
 export * from './organizationsEventsListParams';
 export * from './organizationsEventsRetrieveParams';
 export * from './organizationsInvitationsListParams';
 export * from './organizationsInvitationsRetrieveParams';
 export * from './organizationsMembersListParams';
 export * from './organizationsMembersRetrieveParams';
+export * from './paginatedAuditLogEntry';
 export * from './paginatedEvent';
 export * from './paginatedInvitation';
 export * from './paginatedMembership';

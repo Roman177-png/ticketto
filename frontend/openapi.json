@@ -636,6 +636,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/organizations/{organization_id}/audit-log/:
+    get:
+      operationId: organizations_audit_log_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogEntry'
+          description: ''
   /api/organizations/{organization_id}/events/:
     get:
       operationId: organizations_events_list
@@ -1865,6 +1894,39 @@ components:
           readOnly: true
       required:
       - access
+    AuditLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_email:
+          type: string
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        target_type:
+          type: string
+          readOnly: true
+        target_id:
+          type: string
+          readOnly: true
+        metadata:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor_email
+      - created_at
+      - id
+      - metadata
+      - target_id
+      - target_type
     CancellationRefundReport:
       type: object
       properties:
@@ -2538,6 +2600,26 @@ components:
           maxLength: 200
       required:
       - name
+    PaginatedAuditLogEntry:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+      required:
+      - count
+      - next
+      - previous
+      - results
     PaginatedEvent:
       type: object
       properties:
