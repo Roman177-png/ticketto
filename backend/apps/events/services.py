@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.conf import settings
 from django.db import transaction
 
 from apps.common.events import dispatch
@@ -90,6 +91,12 @@ def assign_zones_to_tier(
 def transition_event(*, event: Event, to_status: str) -> Event:
     if to_status not in ALLOWED_TRANSITIONS.get(event.status, set()):
         raise ConflictError(f"Cannot transition event from {event.status!r} to {to_status!r}.")
+
+    if to_status == Event.Status.ON_SALE and settings.PAYMENT_GATEWAY_BACKEND != "fake":
+        if not event.organization.charges_enabled:
+            raise ConflictError(
+                "Connect a Stripe account that can accept payments before going on sale."
+            )
 
     event.status = to_status
     event.save(update_fields=["status"])
