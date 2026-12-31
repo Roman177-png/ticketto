@@ -20,6 +20,7 @@ import { EventSeatMapPage } from "@/features/organizer/routes/event-seat-map-pag
 import { EventsListPage } from "@/features/organizer/routes/events-list-page";
 import { MembersPage } from "@/features/organizer/routes/members-page";
 import { OrganizationsPage } from "@/features/organizer/routes/organizations-page";
+import { SettingsPage } from "@/features/organizer/routes/settings-page";
 import { VenuesPage } from "@/features/organizer/routes/venues-page";
 import { OrderCancelPage } from "@/features/orders/routes/order-cancel-page";
 import { OrderSuccessPage } from "@/features/orders/routes/order-success-page";
@@ -65,6 +66,7 @@ export const router = createBrowserRouter([
               { path: "venues/:venueId/layout", element: <VenueLayoutEditorPage /> },
               { path: "members", element: <MembersPage /> },
               { path: "audit-log", element: <AuditLogPage /> },
+              { path: "settings", element: <SettingsPage /> },
             ],
           },
         ],
