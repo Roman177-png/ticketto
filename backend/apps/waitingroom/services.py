@@ -6,6 +6,7 @@ from typing import Literal, cast
 from apps.accounts.models import User
 from apps.common.events import dispatch
 from apps.common.exceptions import PermissionDeniedError
+from apps.common.metrics import WAITING_ROOM_QUEUE_LENGTH
 from apps.events.models import Event
 from apps.waitingroom.events import WaitingRoomAdvanced
 from apps.waitingroom.models import WaitingRoomConfig
@@ -109,6 +110,7 @@ def admit_next_batch() -> int:
         credit_key = _credit_key(event_id)
 
         queue_length = client.zcard(queue_key)
+        WAITING_ROOM_QUEUE_LENGTH.labels(event_id=str(event_id)).set(queue_length)
         if queue_length == 0:
             client.delete(credit_key)
             continue

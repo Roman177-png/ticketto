@@ -5,6 +5,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
@@ -60,6 +61,9 @@ class ListingDetailView(APIView):
 
 
 class ListingPurchaseView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "resale-purchase"
+
     @extend_schema(
         operation_id="resale_listings_purchase", request=None, responses={201: OrderSerializer}
     )

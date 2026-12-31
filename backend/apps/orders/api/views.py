@@ -5,9 +5,11 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.audit.services import record_action
 from apps.common.idempotency import idempotent
 from apps.events.selectors import get_event_for_organization
 from apps.inventory.selectors import get_seat_hold_for_user_by_id
@@ -36,6 +38,9 @@ from apps.organizations.services import require_managing_role
 
 
 class OrderListCreateView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "orders-create"
+
     @extend_schema(operation_id="orders_list", responses={200: OrderSerializer(many=True)})
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
@@ -84,6 +89,9 @@ class OrderDiscountView(APIView):
 
 
 class OrderCheckoutView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "orders-checkout"
+
     @extend_schema(operation_id="orders_checkout", request=None, responses={200: OrderSerializer})
     @idempotent
     def post(self, request: Request, order_id: uuid.UUID) -> Response:
@@ -128,6 +136,14 @@ class DiscountCodeListCreateView(APIView):
             max_uses=data["max_uses"],
             valid_from=data["valid_from"],
             valid_until=data["valid_until"],
+        )
+        record_action(
+            organization=organization,
+            actor=user,
+            action="discount_code.created",
+            target_type="discount_code",
+            target_id=str(discount_code.id),
+            metadata={"code": discount_code.code, "event_id": str(event.id)},
         )
         return Response(DiscountCodeSerializer(discount_code).data, status=status.HTTP_201_CREATED)
 

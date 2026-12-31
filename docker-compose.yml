@@ -1,6 +1,9 @@
 services:
   postgres:
     image: postgres:16-alpine
+    # default 100 isn't enough once a burst of concurrent requests each opens its
+    # own connection (Django has no pooler in front here) — see docs/load-test.md.
+    command: postgres -c max_connections=300
     environment:
       POSTGRES_DB: ticketo
       POSTGRES_USER: ticketo

@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
@@ -22,6 +23,9 @@ def _serialize_hold(hold: SeatHold) -> dict:
 
 
 class SeatHoldListCreateView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "inventory-hold-create"
+
     @extend_schema(
         operation_id="events_seat_holds_create",
         request=HoldCreateSerializer,

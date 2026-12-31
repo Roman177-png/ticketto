@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, MaxTicketsExceededError, SeatUnavailableError
+from apps.common.metrics import SEAT_HOLDS_ACTIVE
 from apps.events.models import Event
 from apps.inventory.events import EventSeatsChanged, SeatStatus
 from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
@@ -56,15 +57,15 @@ def _release_expired_holds_among(event_seats: list[EventSeat]) -> list[EventSeat
     if not stale:
         return event_seats
 
-    SeatHold.objects.filter(id__in={event_seat.hold_id for event_seat in stale}).update(
-        status=SeatHold.Status.EXPIRED
-    )
+    stale_hold_ids = {event_seat.hold_id for event_seat in stale if event_seat.hold_id is not None}
+    SeatHold.objects.filter(id__in=stale_hold_ids).update(status=SeatHold.Status.EXPIRED)
     EventSeat.objects.filter(id__in=[event_seat.id for event_seat in stale]).update(
         status=EventSeat.Status.AVAILABLE, hold=None
     )
     for event_seat in stale:
         event_seat.status = EventSeat.Status.AVAILABLE
         event_seat.hold_id = None
+    transaction.on_commit(lambda: SEAT_HOLDS_ACTIVE.dec(len(stale_hold_ids)))
     return event_seats
 
 
@@ -133,6 +134,7 @@ def hold_seats(
             )
         )
     )
+    transaction.on_commit(SEAT_HOLDS_ACTIVE.inc)
     return hold
 
 
@@ -163,6 +165,7 @@ def release_hold(*, hold: SeatHold, user: User) -> SeatHold:
         hold.save(update_fields=["status"])
         EventSeat.objects.filter(hold=hold).update(status=EventSeat.Status.AVAILABLE, hold=None)
         _dispatch_seats_changed_on_commit(event_id=hold.event_id, seat_ids=seat_ids)
+        transaction.on_commit(SEAT_HOLDS_ACTIVE.dec)
     return hold
 
 
@@ -184,6 +187,7 @@ def release_expired_holds() -> int:
             hold.save(update_fields=["status"])
             EventSeat.objects.filter(hold=hold).update(status=EventSeat.Status.AVAILABLE, hold=None)
             _dispatch_seats_changed_on_commit(event_id=hold.event_id, seat_ids=seat_ids)
+            transaction.on_commit(SEAT_HOLDS_ACTIVE.dec)
     return len(expired_ids)
 
 

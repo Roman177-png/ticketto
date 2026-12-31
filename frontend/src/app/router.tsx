@@ -13,6 +13,7 @@ import { EventsListPage as PublicEventsListPage } from "@/features/catalog/route
 import { SeatMapPage } from "@/features/seat-map/routes/seat-map-page";
 import { WaitingRoomPage } from "@/features/waiting-room/routes/waiting-room-page";
 import { HomePage } from "@/features/home/routes/home-page";
+import { AuditLogPage } from "@/features/organizer/routes/audit-log-page";
 import { EventAnalyticsPage } from "@/features/organizer/routes/event-analytics-page";
 import { EventDetailPage } from "@/features/organizer/routes/event-detail-page";
 import { EventSeatMapPage } from "@/features/organizer/routes/event-seat-map-page";
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
               { path: "venues", element: <VenuesPage /> },
               { path: "venues/:venueId/layout", element: <VenueLayoutEditorPage /> },
               { path: "members", element: <MembersPage /> },
+              { path: "audit-log", element: <AuditLogPage /> },
             ],
           },
         ],

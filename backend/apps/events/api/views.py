@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.audit.services import record_action
 from apps.common.api.pagination import paginated_response_serializer
 from apps.common.money import Money
 from apps.common.ordering import resolve_ordering
@@ -112,7 +113,16 @@ class EventTransitionView(APIView):
         serializer = EventTransitionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        event = transition_event(event=event, to_status=serializer.validated_data["to_status"])
+        to_status = serializer.validated_data["to_status"]
+        event = transition_event(event=event, to_status=to_status)
+        record_action(
+            organization=organization,
+            actor=user,
+            action="event.transitioned",
+            target_type="event",
+            target_id=str(event.id),
+            metadata={"to_status": to_status},
+        )
         return Response(EventSerializer(event).data)
 
 

@@ -42,9 +42,11 @@ import type {
   Membership,
   Organization,
   OrganizationCreate,
+  OrganizationsAuditLogListParams,
   OrganizationsEventsListParams,
   OrganizationsInvitationsListParams,
   OrganizationsMembersListParams,
+  PaginatedAuditLogEntry,
   PaginatedEvent,
   PaginatedInvitation,
   PaginatedMembership,
@@ -311,6 +313,100 @@ export function useOrganizationsRetrieve<TData = Awaited<ReturnType<typeof organ
   const queryOptions = getOrganizationsRetrieveQueryOptions(organizationId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsAuditLogList = (
+    organizationId: string,
+    params?: OrganizationsAuditLogListParams,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<PaginatedAuditLogEntry>(
+      {url: `/api/organizations/${organizationId}/audit-log/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsAuditLogListQueryKey = (organizationId: string,
+    params?: OrganizationsAuditLogListParams,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/audit-log/`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, unknown>;
+    }
+
+
+export const getOrganizationsAuditLogListQueryOptions = <TData = Awaited<ReturnType<typeof organizationsAuditLogList>>, TError = unknown>(organizationId: string,
+    params?: OrganizationsAuditLogListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsAuditLogListQueryKey(organizationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsAuditLogList>>> = ({ signal }) => organizationsAuditLogList(organizationId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> }
+}
+
+export type OrganizationsAuditLogListQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsAuditLogList>>>
+export type OrganizationsAuditLogListQueryError = unknown
+
+
+export function useOrganizationsAuditLogList<TData = Awaited<ReturnType<typeof organizationsAuditLogList>>, TError = unknown>(
+ organizationId: string,
+    params: undefined |  OrganizationsAuditLogListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsAuditLogList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsAuditLogList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> }
+export function useOrganizationsAuditLogList<TData = Awaited<ReturnType<typeof organizationsAuditLogList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsAuditLogListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsAuditLogList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsAuditLogList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> }
+export function useOrganizationsAuditLogList<TData = Awaited<ReturnType<typeof organizationsAuditLogList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsAuditLogListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> }
+export function useOrganizationsAuditLogList<TData = Awaited<ReturnType<typeof organizationsAuditLogList>>, TError = unknown>(
+ organizationId: string,
+    params?: OrganizationsAuditLogListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAuditLogList>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> } {
+
+  const queryOptions = getOrganizationsAuditLogListQueryOptions(organizationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsAuditLogList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
