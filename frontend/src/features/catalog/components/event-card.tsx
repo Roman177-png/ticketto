@@ -6,9 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { categoryLabel } from "@/features/catalog/lib/categories";
 
 function priceLabel(event: PublicEventList): string {
-  if (event.min_price === null || event.max_price === null) return "Price TBA";
-  if (event.min_price === event.max_price) return `$${event.min_price}`;
-  return `$${event.min_price} – $${event.max_price}`;
+  const min = event.total_min_price ?? event.min_price;
+  const max = event.total_max_price ?? event.max_price;
+  if (min === null || max === null) return "Price TBA";
+  if (min === max) return `$${min}`;
+  return `$${min} – $${max}`;
 }
 
 // deterministic per-event tint so the grid isn't a row of identical tiles

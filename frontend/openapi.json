@@ -665,6 +665,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAuditLogEntry'
           description: ''
+  /api/organizations/{organization_id}/connect/balance/:
+    get:
+      operationId: organizations_connect_balance_retrieve
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectBalance'
+          description: ''
+  /api/organizations/{organization_id}/connect/onboarding/:
+    post:
+      operationId: organizations_connect_onboarding_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectOnboarding'
+          description: ''
+  /api/organizations/{organization_id}/connect/sync/:
+    post:
+      operationId: organizations_connect_sync_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
   /api/organizations/{organization_id}/events/:
     get:
       operationId: organizations_events_list
@@ -1997,6 +2060,35 @@ components:
           readOnly: true
       required:
       - checkout_url
+    ConnectBalance:
+      type: object
+      properties:
+        available_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        pending_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - available_amount
+      - currency
+      - pending_amount
+    ConnectOnboarding:
+      type: object
+      properties:
+        onboarding_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - onboarding_url
     DailySalesPoint:
       type: object
       properties:
@@ -2583,15 +2675,27 @@ components:
           type: string
           readOnly: true
           pattern: ^[-a-zA-Z0-9_]+$
+        stripe_connected:
+          type: boolean
+          readOnly: true
+        charges_enabled:
+          type: boolean
+          readOnly: true
+        payouts_enabled:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - charges_enabled
       - created_at
       - id
       - name
+      - payouts_enabled
       - slug
+      - stripe_connected
     OrganizationCreate:
       type: object
       properties:
@@ -2885,6 +2989,16 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
           readOnly: true
           nullable: true
+        total_min_price:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        total_max_price:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
       required:
       - category
       - id
@@ -2893,6 +3007,8 @@ components:
       - name
       - starts_at
       - status
+      - total_max_price
+      - total_min_price
       - venue_city
       - venue_name
     PublicPriceTier:
@@ -2916,12 +3032,17 @@ components:
         color:
           type: string
           readOnly: true
+        total_price_amount:
+          type: number
+          format: double
+          readOnly: true
       required:
       - color
       - id
       - name
       - price_amount
       - price_currency
+      - total_price_amount
     QueueStatus:
       type: object
       properties:

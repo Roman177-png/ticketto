@@ -1,4 +1,12 @@
-import { CalendarDays, History, LayoutDashboard, LogOut, MapPin, Users } from "lucide-react";
+import {
+  CalendarDays,
+  CreditCard,
+  History,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Users,
+} from "lucide-react";
 import { Link, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -58,6 +66,13 @@ export function OrganizerLayout() {
               >
                 <History className="size-4" />
                 Audit log
+              </Link>
+              <Link
+                to={`/organizer/${organizationId}/settings`}
+                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted"
+              >
+                <CreditCard className="size-4" />
+                Payments
               </Link>
             </>
           )}

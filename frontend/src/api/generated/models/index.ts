@@ -14,6 +14,8 @@ export * from './categoryEnum';
 export * from './checkInRate';
 export * from './checkInSyncRequest';
 export * from './checkoutSession';
+export * from './connectBalance';
+export * from './connectOnboarding';
 export * from './dailySalesPoint';
 export * from './discountApply';
 export * from './discountCode';

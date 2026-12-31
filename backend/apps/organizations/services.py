@@ -15,6 +15,7 @@ from apps.organizations.selectors import (
     get_membership_for_user,
 )
 from apps.organizations.tasks import send_invitation_email
+from apps.payments.gateway import Balance, get_payment_gateway
 
 INVITATION_LIFETIME = timedelta(days=7)
 MANAGING_ROLES = (Membership.Role.OWNER, Membership.Role.MANAGER)
@@ -131,3 +132,41 @@ def revoke_invitation(*, organization: Organization, actor: User, invitation_id:
     if invitation.accepted_at is not None:
         raise ConflictError("This invitation was already accepted.")
     invitation.delete()
+
+
+def start_connect_onboarding(
+    *, organization: Organization, user: User, return_url: str, refresh_url: str
+) -> str:
+    require_managing_role(organization=organization, user=user)
+    gateway = get_payment_gateway()
+
+    if not organization.stripe_account_id:
+        account_id = gateway.create_connect_account(organization=organization)
+        organization.stripe_account_id = account_id
+        organization.save(update_fields=["stripe_account_id"])
+
+    return gateway.create_account_link(
+        stripe_account_id=organization.stripe_account_id,
+        return_url=return_url,
+        refresh_url=refresh_url,
+    )
+
+
+def sync_connect_status(*, organization: Organization) -> Organization:
+    if not organization.stripe_account_id:
+        return organization
+
+    status = get_payment_gateway().get_account_status(
+        stripe_account_id=organization.stripe_account_id
+    )
+    organization.charges_enabled = status.charges_enabled
+    organization.payouts_enabled = status.payouts_enabled
+    organization.save(update_fields=["charges_enabled", "payouts_enabled"])
+    return organization
+
+
+def get_connect_balance(*, organization: Organization, user: User) -> Balance:
+    require_managing_role(organization=organization, user=user)
+    if not organization.stripe_account_id:
+        raise ConflictError("Connect a payment account for this organization first.")
+    return get_payment_gateway().get_balance(stripe_account_id=organization.stripe_account_id)

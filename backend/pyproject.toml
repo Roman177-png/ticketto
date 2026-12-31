@@ -24,6 +24,7 @@ dependencies = [
     "reportlab>=4.2",
     "sentry-sdk>=2.18",
     "django-prometheus>=2.3",
+    "whitenoise>=6.8",
 ]
 
 [tool.uv]

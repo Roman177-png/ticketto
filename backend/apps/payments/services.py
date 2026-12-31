@@ -11,6 +11,7 @@ from apps.payments.selectors import get_payment_for_order_or_none
 
 CHECKOUT_COMPLETED = "checkout.session.completed"
 CHECKOUT_EXPIRED = "checkout.session.expired"
+ACCOUNT_UPDATED = "account.updated"
 
 
 def start_payment(
@@ -59,6 +60,8 @@ def handle_webhook_event(*, payload: bytes, signature: str) -> None:
         _handle_checkout_completed(provider_session_id=event.provider_session_id)
     elif event.kind == CHECKOUT_EXPIRED:
         _handle_checkout_expired(provider_session_id=event.provider_session_id)
+    elif event.kind == ACCOUNT_UPDATED:
+        _handle_account_updated(stripe_account_id=event.provider_session_id)
 
 
 def _handle_checkout_completed(*, provider_session_id: str) -> None:
@@ -92,6 +95,29 @@ def _handle_checkout_completed(*, provider_session_id: str) -> None:
         transaction.on_commit(
             lambda: get_payment_gateway().refund_payment(provider_session_id=provider_session_id)
         )
+    elif payment is not None and payment.status == Payment.Status.SUCCEEDED:
+        transaction.on_commit(lambda: _record_processor_fee(payment_id=payment.id))
+
+
+def _record_processor_fee(*, payment_id: uuid.UUID) -> None:
+    payment = Payment.objects.select_related("order").get(id=payment_id)
+    processor_fee = get_payment_gateway().get_processor_fee(
+        provider_session_id=payment.provider_session_id
+    )
+    if processor_fee is None:
+        return
+    payment.processor_fee_amount = processor_fee
+    payment.margin_amount = payment.order.service_fee_amount - processor_fee
+    payment.save(update_fields=["processor_fee_amount", "margin_amount"])
+
+
+def _handle_account_updated(*, stripe_account_id: str) -> None:
+    from apps.organizations.selectors import get_organization_by_stripe_account_id
+    from apps.organizations.services import sync_connect_status
+
+    organization = get_organization_by_stripe_account_id(stripe_account_id=stripe_account_id)
+    if organization is not None:
+        sync_connect_status(organization=organization)
 
 
 def refund_payment_for_order(*, order_id: uuid.UUID | str) -> bool:

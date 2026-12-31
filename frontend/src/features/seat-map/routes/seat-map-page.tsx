@@ -10,6 +10,11 @@ import {
   useEventsWaitingRoomStatusRetrieve,
 } from "@/api/generated/events/events";
 import type { SeatHold } from "@/api/generated/models";
+import {
+  useOrdersCheckout,
+  useOrdersCreate,
+  useOrdersCreateCheckoutSession,
+} from "@/api/generated/orders/orders";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { BuyerSeatCanvas } from "@/features/seat-map/components/buyer-seat-canvas";
@@ -54,6 +59,11 @@ export function SeatMapPage() {
 
   const createHold = useEventsSeatHoldsCreate();
   const releaseHold = useEventsSeatHoldsRelease();
+  const createOrder = useOrdersCreate();
+  const checkoutOrder = useOrdersCheckout();
+  const createCheckoutSession = useOrdersCreateCheckoutSession();
+  const isBuying =
+    createOrder.isPending || checkoutOrder.isPending || createCheckoutSession.isPending;
 
   const seats = useMemo(() => [...seatMap.values()], [seatMap]);
 
@@ -61,7 +71,10 @@ export function SeatMapPage() {
     () => seats.filter((seat) => selectedIds.has(seat.seat_id)),
     [seats, selectedIds],
   );
-  const total = selectedSeats.reduce((sum, seat) => sum + Number(seat.price_amount ?? 0), 0);
+  const total = selectedSeats.reduce(
+    (sum, seat) => sum + Number(seat.total_price_amount ?? seat.price_amount ?? 0),
+    0,
+  );
   const currency = selectedSeats[0]?.price_currency ?? "USD";
 
   const toggleSeat = (seat: SeatMapEntry) => {
@@ -100,6 +113,35 @@ export function SeatMapPage() {
           setHold(null);
           setSelectedIds(new Set());
         },
+      },
+    );
+  };
+
+  const handleBuy = () => {
+    if (!hold) return;
+    createOrder.mutate(
+      { data: { hold_id: hold.id } },
+      {
+        onSuccess: (order) => {
+          checkoutOrder.mutate(
+            { orderId: order.id },
+            {
+              onSuccess: () => {
+                createCheckoutSession.mutate(
+                  { orderId: order.id },
+                  {
+                    onSuccess: (session) => {
+                      window.location.href = session.checkout_url;
+                    },
+                    onError: () => toast.error("Couldn't start checkout. Try again."),
+                  },
+                );
+              },
+              onError: () => toast.error("Couldn't start checkout. Try again."),
+            },
+          );
+        },
+        onError: () => toast.error("Couldn't start checkout. Try again."),
       },
     );
   };
@@ -157,7 +199,7 @@ export function SeatMapPage() {
             </p>
             <p className="text-muted-foreground">
               {hovered.seat.status === "available"
-                ? money(hovered.seat.price_amount, hovered.seat.price_currency)
+                ? `${money(hovered.seat.total_price_amount ?? hovered.seat.price_amount, hovered.seat.price_currency)} incl. fee`
                 : hovered.seat.status}
             </p>
           </div>
@@ -179,11 +221,14 @@ export function SeatMapPage() {
             </p>
             <Button
               variant="outline"
-              className="sm:ml-auto"
               onClick={handleRelease}
               isLoading={releaseHold.isPending}
+              disabled={isBuying}
             >
               Release
+            </Button>
+            <Button className="sm:ml-auto" onClick={handleBuy} isLoading={isBuying}>
+              Proceed to payment
             </Button>
           </>
         ) : (

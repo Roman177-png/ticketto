@@ -1,6 +1,7 @@
 import uuid
 from typing import cast
 
+from django.conf import settings
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
@@ -13,6 +14,8 @@ from apps.common.api.pagination import paginated_response_serializer
 from apps.common.ordering import resolve_ordering
 from apps.common.pagination import DefaultTablePagination
 from apps.organizations.api.serializers import (
+    ConnectBalanceSerializer,
+    ConnectOnboardingSerializer,
     InvitationAcceptSerializer,
     InvitationCreateSerializer,
     InvitationSerializer,
@@ -31,10 +34,13 @@ from apps.organizations.selectors import (
 from apps.organizations.services import (
     accept_invitation,
     create_organization,
+    get_connect_balance,
     invite_member,
     remove_member,
     require_managing_role,
     revoke_invitation,
+    start_connect_onboarding,
+    sync_connect_status,
     update_member_role,
 )
 
@@ -208,3 +214,49 @@ class InvitationAcceptView(APIView):
 
         membership = accept_invitation(user=user, **serializer.validated_data)
         return Response(MembershipSerializer(membership).data, status=status.HTTP_201_CREATED)
+
+
+class ConnectOnboardingView(APIView):
+    @extend_schema(request=None, responses={201: ConnectOnboardingSerializer})
+    def post(self, request: Request, organization_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+
+        return_url = f"{settings.FRONTEND_URL}/organizer/{organization.id}/settings?connected=1"
+        refresh_url = f"{settings.FRONTEND_URL}/organizer/{organization.id}/settings"
+        onboarding_url = start_connect_onboarding(
+            organization=organization, user=user, return_url=return_url, refresh_url=refresh_url
+        )
+        return Response(
+            ConnectOnboardingSerializer({"onboarding_url": onboarding_url}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ConnectSyncView(APIView):
+    @extend_schema(request=None, responses={200: OrganizationSerializer})
+    def post(self, request: Request, organization_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+        require_managing_role(organization=organization, user=user)
+
+        organization = sync_connect_status(organization=organization)
+        return Response(OrganizationSerializer(organization).data)
+
+
+class ConnectBalanceView(APIView):
+    @extend_schema(responses={200: ConnectBalanceSerializer})
+    def get(self, request: Request, organization_id: uuid.UUID) -> Response:
+        user = cast(User, request.user)
+        organization = get_organization_for_user(organization_id=organization_id, user=user)
+
+        balance = get_connect_balance(organization=organization, user=user)
+        return Response(
+            ConnectBalanceSerializer(
+                {
+                    "available_amount": balance.available_amount,
+                    "pending_amount": balance.pending_amount,
+                    "currency": balance.currency,
+                }
+            ).data
+        )

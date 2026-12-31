@@ -7,11 +7,27 @@ class OrganizationSerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     name = serializers.CharField(read_only=True)
     slug = serializers.SlugField(read_only=True)
+    stripe_connected = serializers.SerializerMethodField()
+    charges_enabled = serializers.BooleanField(read_only=True)
+    payouts_enabled = serializers.BooleanField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
+
+    def get_stripe_connected(self, organization: object) -> bool:
+        return bool(getattr(organization, "stripe_account_id", ""))
 
 
 class OrganizationCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
+
+
+class ConnectOnboardingSerializer(serializers.Serializer):
+    onboarding_url = serializers.URLField(read_only=True)
+
+
+class ConnectBalanceSerializer(serializers.Serializer):
+    available_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    pending_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    currency = serializers.CharField(read_only=True)
 
 
 class MembershipSerializer(serializers.Serializer):

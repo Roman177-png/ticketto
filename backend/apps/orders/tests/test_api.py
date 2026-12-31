@@ -53,7 +53,7 @@ def test_full_checkout_flow(held_seats: SeatHold, buyer: User, on_sale_event: Ev
 
     assert checked_out.status_code == 200
     assert checked_out.data["status"] == "awaiting_payment"
-    assert checked_out.data["total_amount"] == "52.50"
+    assert checked_out.data["total_amount"] == "51.95"
 
 
 @pytest.mark.django_db

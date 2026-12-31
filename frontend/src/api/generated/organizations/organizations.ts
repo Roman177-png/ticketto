@@ -27,6 +27,8 @@ import type {
 import type {
   CancellationRefundReport,
   CheckInSyncRequest,
+  ConnectBalance,
+  ConnectOnboarding,
   DiscountCode,
   DiscountCodeCreate,
   Event,
@@ -416,7 +418,211 @@ export function useOrganizationsAuditLogList<TData = Awaited<ReturnType<typeof o
 
 
 
-export const organizationsEventsList = (
+export const organizationsConnectBalanceRetrieve = (
+    organizationId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<ConnectBalance>(
+      {url: `/api/organizations/${organizationId}/connect/balance/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsConnectBalanceRetrieveQueryKey = (organizationId: string,) => {
+    const queryKey = [
+    `/api/organizations/${organizationId}/connect/balance/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, unknown>;
+    }
+
+
+export const getOrganizationsConnectBalanceRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError = unknown>(organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationsConnectBalanceRetrieveQueryKey(organizationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>> = ({ signal }) => organizationsConnectBalanceRetrieve(organizationId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> }
+}
+
+export type OrganizationsConnectBalanceRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>>
+export type OrganizationsConnectBalanceRetrieveQueryError = unknown
+
+
+export function useOrganizationsConnectBalanceRetrieve<TData = Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError = unknown>(
+ organizationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> }
+export function useOrganizationsConnectBalanceRetrieve<TData = Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError = unknown>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> }
+export function useOrganizationsConnectBalanceRetrieve<TData = Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError = unknown>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> }
+export function useOrganizationsConnectBalanceRetrieve<TData = Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError = unknown>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> } {
+
+  const queryOptions = getOrganizationsConnectBalanceRetrieveQueryOptions(organizationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof organizationsConnectBalanceRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const organizationsConnectOnboardingCreate = (
+    organizationId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<ConnectOnboarding>(
+      {url: `/api/organizations/${organizationId}/connect/onboarding/`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsConnectOnboardingCreateMutationKey = () => ['organizationsConnectOnboardingCreate'] as const;
+
+export const getOrganizationsConnectOnboardingCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>, TError,OrganizationsConnectOnboardingCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>, TError,OrganizationsConnectOnboardingCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsConnectOnboardingCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>, OrganizationsConnectOnboardingCreateMutationVariables> = (props) => {
+          const {organizationId} = props ?? {};
+
+          return  organizationsConnectOnboardingCreate(organizationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsConnectOnboardingCreateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>>
+
+    export type OrganizationsConnectOnboardingCreateMutationError = unknown
+    export type OrganizationsConnectOnboardingCreateMutationVariables = {organizationId: string}
+
+    export const useOrganizationsConnectOnboardingCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>, TError,OrganizationsConnectOnboardingCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsConnectOnboardingCreate>>,
+        TError,
+        OrganizationsConnectOnboardingCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsConnectOnboardingCreateMutationOptions(options), queryClient);
+    }
+    export const organizationsConnectSyncCreate = (
+    organizationId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<Organization>(
+      {url: `/api/organizations/${organizationId}/connect/sync/`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrganizationsConnectSyncCreateMutationKey = () => ['organizationsConnectSyncCreate'] as const;
+
+export const getOrganizationsConnectSyncCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectSyncCreate>>, TError,OrganizationsConnectSyncCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectSyncCreate>>, TError,OrganizationsConnectSyncCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrganizationsConnectSyncCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof organizationsConnectSyncCreate>>, OrganizationsConnectSyncCreateMutationVariables> = (props) => {
+          const {organizationId} = props ?? {};
+
+          return  organizationsConnectSyncCreate(organizationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrganizationsConnectSyncCreateMutationResult = NonNullable<Awaited<ReturnType<typeof organizationsConnectSyncCreate>>>
+
+    export type OrganizationsConnectSyncCreateMutationError = unknown
+    export type OrganizationsConnectSyncCreateMutationVariables = {organizationId: string}
+
+    export const useOrganizationsConnectSyncCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof organizationsConnectSyncCreate>>, TError,OrganizationsConnectSyncCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof organizationsConnectSyncCreate>>,
+        TError,
+        OrganizationsConnectSyncCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrganizationsConnectSyncCreateMutationOptions(options), queryClient);
+    }
+    export const organizationsEventsList = (
     organizationId: string,
     params?: OrganizationsEventsListParams,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal

@@ -24,4 +24,8 @@ export interface PublicEventList {
      * @pattern ^-?\d{0,8}(?:\.\d{0,2})?$
      */
   readonly max_price: string | null;
+  /** @nullable */
+  readonly total_min_price: number | null;
+  /** @nullable */
+  readonly total_max_price: number | null;
 }
