@@ -60,3 +60,7 @@ def get_invitation_for_organization(
 
 def get_invitation_by_token(*, token: str) -> Invitation | None:
     return Invitation.objects.filter(token=token).select_related("organization").first()
+
+
+def get_organization_by_stripe_account_id(*, stripe_account_id: str) -> Organization | None:
+    return Organization.objects.filter(stripe_account_id=stripe_account_id).first()

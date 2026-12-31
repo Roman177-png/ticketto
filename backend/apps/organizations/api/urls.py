@@ -1,6 +1,9 @@
 from django.urls import path
 
 from apps.organizations.api.views import (
+    ConnectBalanceView,
+    ConnectOnboardingView,
+    ConnectSyncView,
     InvitationAcceptView,
     InvitationDetailView,
     InvitationListCreateView,
@@ -18,6 +21,21 @@ urlpatterns = [
         name="organizations-invitations-accept",
     ),
     path("<uuid:organization_id>/", OrganizationDetailView.as_view(), name="organizations-detail"),
+    path(
+        "<uuid:organization_id>/connect/onboarding/",
+        ConnectOnboardingView.as_view(),
+        name="organizations-connect-onboarding",
+    ),
+    path(
+        "<uuid:organization_id>/connect/sync/",
+        ConnectSyncView.as_view(),
+        name="organizations-connect-sync",
+    ),
+    path(
+        "<uuid:organization_id>/connect/balance/",
+        ConnectBalanceView.as_view(),
+        name="organizations-connect-balance",
+    ),
     path(
         "<uuid:organization_id>/members/",
         MembershipListView.as_view(),

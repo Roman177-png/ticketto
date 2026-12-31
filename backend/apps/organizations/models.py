@@ -8,6 +8,9 @@ from apps.common.models import BaseModel
 class Organization(BaseModel):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True)
+    stripe_account_id = models.CharField(max_length=64, blank=True, default="")
+    charges_enabled = models.BooleanField(default=False)
+    payouts_enabled = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return self.name
