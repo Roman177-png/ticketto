@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/api/events/[id]/seat-holds/ (hold),HTTPError('409 Client Error: Conflict for url: /api/events/[id]/seat-holds/ (hold)'),401,2026-12-31T15:00:35Z,2026-12-31T15:01:22Z
