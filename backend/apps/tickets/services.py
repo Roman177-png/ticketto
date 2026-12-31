@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.accounts.selectors import get_user_by_email
 from apps.common.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from apps.common.metrics import TICKETS_ISSUED_TOTAL
 from apps.orders.models import Order
 from apps.tickets.models import Ticket
 from apps.tickets.selectors import get_ticket_by_id, list_tickets_for_order
@@ -29,7 +30,7 @@ def issue_tickets_for_order(*, order: Order) -> list[Ticket]:
         # PDF), so this has to be idempotent on its own, not just rely on the outbox's.
         return existing
 
-    return list(
+    tickets = list(
         Ticket.objects.bulk_create(
             Ticket(
                 order=order,
@@ -41,6 +42,8 @@ def issue_tickets_for_order(*, order: Order) -> list[Ticket]:
             for item in order.items.all()
         )
     )
+    transaction.on_commit(lambda: TICKETS_ISSUED_TOTAL.inc(len(tickets)))
+    return tickets
 
 
 def qr_payload_for(*, ticket: Ticket) -> str:
