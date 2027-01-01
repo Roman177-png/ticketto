@@ -2,12 +2,12 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import {
-  useOrganizationsEventsPriceTiersList,
   useOrganizationsEventsRetrieve,
+  useOrganizationsEventsTicketTypesList,
 } from "@/api/generated/organizations/organizations";
 import { Button } from "@/components/ui/button";
 import { CancellationRefundReport } from "@/features/organizer/components/cancellation-refund-report";
-import { CreatePriceTierDialog } from "@/features/organizer/components/create-price-tier-dialog";
+import { CreateTicketTypeDialog } from "@/features/organizer/components/create-ticket-type-dialog";
 import { EventStatusBadge } from "@/features/organizer/components/event-status-badge";
 import { EventTransitionButtons } from "@/features/organizer/components/event-transition-buttons";
 import { WaitingRoomToggle } from "@/features/organizer/components/waiting-room-toggle";
@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/money";
 export function EventDetailPage() {
   const { organizationId, eventId } = useParams<{ organizationId: string; eventId: string }>();
   const event = useOrganizationsEventsRetrieve(organizationId!, eventId!);
-  const priceTiers = useOrganizationsEventsPriceTiersList(organizationId!, eventId!);
+  const ticketTypes = useOrganizationsEventsTicketTypesList(organizationId!, eventId!);
 
   if (event.isLoading) {
     return <p className="text-muted-foreground">Loading event…</p>;
@@ -80,36 +80,42 @@ export function EventDetailPage() {
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold">Price tiers</h2>
+          <h2 className="font-display text-lg font-semibold">Ticket types</h2>
           <div className="flex items-center gap-2">
             <Button variant="outline" asChild>
               <Link to={`/organizer/${organizationId}/events/${eventId}/seat-map`}>
                 Seat map
               </Link>
             </Button>
-            <CreatePriceTierDialog organizationId={organizationId!} eventId={eventId!} />
+            <CreateTicketTypeDialog organizationId={organizationId!} eventId={eventId!} />
           </div>
         </div>
 
-        {priceTiers.data?.length === 0 && (
-          <p className="text-muted-foreground">No price tiers yet.</p>
+        {ticketTypes.data?.length === 0 && (
+          <p className="text-muted-foreground">No ticket types yet.</p>
         )}
 
         <div className="flex flex-wrap gap-3">
-          {priceTiers.data?.map((tier) => (
+          {ticketTypes.data?.map((type) => (
             <div
-              key={tier.id}
+              key={type.id}
               className="flex items-center gap-2 rounded-lg border border-border px-4 py-2"
             >
               <span
                 className="size-3 rounded-full"
-                style={{ backgroundColor: tier.color }}
+                style={{ backgroundColor: type.color }}
                 aria-hidden="true"
               />
-              <span className="font-medium">{tier.name}</span>
+              <span className="font-medium">{type.name}</span>
               <span className="text-muted-foreground">
-                {formatMoney(tier.price_amount, tier.price_currency)}
+                {formatMoney(type.price_amount, type.price_currency)}
               </span>
+              <span className="text-xs text-muted-foreground">
+                {type.capacity !== null ? `GA · ${type.sold}/${type.capacity}` : "Seated"}
+              </span>
+              {type.visibility === "hidden" && (
+                <span className="text-xs text-muted-foreground">Hidden</span>
+              )}
             </div>
           ))}
         </div>

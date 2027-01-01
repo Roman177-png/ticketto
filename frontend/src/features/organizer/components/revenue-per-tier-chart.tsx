@@ -22,7 +22,7 @@ export function RevenuePerTierChart({ data }: { data: readonly TierRevenue[] }) 
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-        <XAxis dataKey="price_tier_name" stroke="var(--color-muted-foreground)" fontSize={12} />
+        <XAxis dataKey="ticket_type_name" stroke="var(--color-muted-foreground)" fontSize={12} />
         <YAxis stroke="var(--color-muted-foreground)" fontSize={12} />
         <Tooltip
           contentStyle={{
