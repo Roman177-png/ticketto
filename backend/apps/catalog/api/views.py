@@ -11,11 +11,17 @@ from apps.catalog.api.serializers import (
     PublicEventDetailSerializer,
     PublicEventFiltersSerializer,
     PublicEventListSerializer,
+    PublicTicketTypeSerializer,
 )
 from apps.catalog.cache import CACHE_TTL, detail_cache_key, list_cache_key
 from apps.common.api.pagination import paginated_response_serializer
+from apps.common.exceptions import NotFoundError
 from apps.common.pagination import DefaultTablePagination
-from apps.events.selectors import get_public_event, search_public_events
+from apps.events.selectors import (
+    get_public_event,
+    get_ticket_type_by_access_code,
+    search_public_events,
+)
 
 
 class PublicEventListView(APIView):
@@ -82,3 +88,21 @@ class PublicEventDetailView(APIView):
         data = PublicEventDetailSerializer(event).data
         cache.set(cache_key, data, timeout=CACHE_TTL)
         return Response(data)
+
+
+class PublicTicketTypeAccessCodeView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(
+        operation_id="catalog_events_access_code_retrieve",
+        parameters=[OpenApiParameter("code", str, required=True)],
+        responses={200: PublicTicketTypeSerializer},
+    )
+    def get(self, request: Request, event_id: uuid.UUID) -> Response:
+        event = get_public_event(event_id=event_id)
+        ticket_type = get_ticket_type_by_access_code(
+            event=event, code=request.query_params.get("code", "")
+        )
+        if ticket_type is None:
+            raise NotFoundError("No hidden ticket type matches this access code.")
+        return Response(PublicTicketTypeSerializer(ticket_type).data)

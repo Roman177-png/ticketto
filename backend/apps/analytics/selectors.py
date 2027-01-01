@@ -20,8 +20,8 @@ class DailySalesPoint:
 
 @dataclass(frozen=True, slots=True)
 class TierRevenue:
-    price_tier_id: uuid.UUID
-    price_tier_name: str
+    ticket_type_id: uuid.UUID
+    ticket_type_name: str
     tickets_sold: int
     revenue_amount: Decimal
     revenue_currency: str
@@ -87,21 +87,21 @@ class _TierTotal:
 def get_revenue_per_tier(*, event: Event) -> list[TierRevenue]:
     rows = (
         DailySalesStat.objects.filter(event=event)
-        .select_related("price_tier")
-        .order_by("price_tier__name")
+        .select_related("ticket_type")
+        .order_by("ticket_type__name")
     )
     totals: dict[uuid.UUID, _TierTotal] = {}
     for row in rows:
         bucket = totals.setdefault(
-            row.price_tier_id,
-            _TierTotal(name=row.price_tier.name, currency=row.revenue_currency),
+            row.ticket_type_id,
+            _TierTotal(name=row.ticket_type.name, currency=row.revenue_currency),
         )
         bucket.tickets_sold += row.tickets_sold
         bucket.revenue_amount += row.revenue_amount
     return [
         TierRevenue(
-            price_tier_id=tier_id,
-            price_tier_name=total.name,
+            ticket_type_id=tier_id,
+            ticket_type_name=total.name,
             tickets_sold=total.tickets_sold,
             revenue_amount=total.revenue_amount,
             revenue_currency=total.currency,

@@ -29,8 +29,9 @@ def render_ticket_pdf(*, ticket: Ticket) -> bytes:
     pdf.drawString(10 * mm, height - 28 * mm, ticket.event.starts_at.strftime("%Y-%m-%d %H:%M UTC"))
 
     seat = ticket.seat
+    label = f"Row {seat.row.name}, Seat {seat.label}" if seat else "General admission"
     pdf.setFont("Helvetica-Bold", 11)
-    pdf.drawString(10 * mm, height - 40 * mm, f"Row {seat.row.name}, Seat {seat.label}")
+    pdf.drawString(10 * mm, height - 40 * mm, label)
 
     pdf.drawImage(ImageReader(qr_buffer), width - 45 * mm, 8 * mm, width=35 * mm, height=35 * mm)
 

@@ -8,8 +8,8 @@ class DailySalesPointSerializer(serializers.Serializer):
 
 
 class TierRevenueSerializer(serializers.Serializer):
-    price_tier_id = serializers.UUIDField(read_only=True)
-    price_tier_name = serializers.CharField(read_only=True)
+    ticket_type_id = serializers.UUIDField(read_only=True)
+    ticket_type_name = serializers.CharField(read_only=True)
     tickets_sold = serializers.IntegerField(read_only=True)
     revenue_amount = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     revenue_currency = serializers.CharField(read_only=True)

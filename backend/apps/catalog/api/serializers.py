@@ -1,18 +1,19 @@
 from decimal import Decimal
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.billing.models import PlatformFeeSettings
 from apps.billing.selectors import get_fee_settings
 from apps.billing.services import calculate_service_fee
 from apps.common.money import Money
-from apps.events.models import Event
+from apps.events.models import Event, TicketType
 
 
 class _FeeAwareSerializer(serializers.Serializer):
     # Caches PlatformFeeSettings on the serializer instance: DRF reuses one child
     # instance across every item of a `many=True` list, so this still means a single
-    # query for the whole page rather than one per event or price tier.
+    # query for the whole page rather than one per event or ticket type.
 
     def _fee_settings(self) -> PlatformFeeSettings:
         cached: PlatformFeeSettings | None = getattr(self, "_cached_fee_settings", None)
@@ -30,18 +31,24 @@ class _FeeAwareSerializer(serializers.Serializer):
         return price_amount + fee.total.amount
 
 
-class PublicPriceTierSerializer(_FeeAwareSerializer):
+class PublicTicketTypeSerializer(_FeeAwareSerializer):
     id = serializers.UUIDField(read_only=True)
     name = serializers.CharField(read_only=True)
     price_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     price_currency = serializers.CharField(read_only=True)
     color = serializers.CharField(read_only=True)
     total_price_amount = serializers.SerializerMethodField()
+    tickets_remaining = serializers.SerializerMethodField()
 
-    def get_total_price_amount(self, tier: object) -> Decimal:
+    def get_total_price_amount(self, ticket_type: TicketType) -> Decimal:
         return self._total_price(
-            price_amount=tier.price_amount, price_currency=tier.price_currency  # type: ignore[attr-defined]
+            price_amount=ticket_type.price_amount, price_currency=ticket_type.price_currency
         )
+
+    def get_tickets_remaining(self, ticket_type: TicketType) -> int | None:
+        if ticket_type.capacity is None:
+            return None
+        return ticket_type.capacity - ticket_type.sold - ticket_type.held
 
 
 class PublicEventListSerializer(_FeeAwareSerializer):
@@ -82,8 +89,19 @@ class PublicEventDetailSerializer(_FeeAwareSerializer):
     ends_at = serializers.DateTimeField(read_only=True)
     venue_name = serializers.CharField(source="venue.name", read_only=True)
     venue_city = serializers.CharField(source="venue.city", read_only=True)
-    # Exact per-tier prices below make min/max price redundant here, unlike on the list.
-    price_tiers = PublicPriceTierSerializer(many=True, read_only=True, source="price_tiers.all")
+    # Exact per-type prices below make min/max price redundant here, unlike on the list.
+    ticket_types = serializers.SerializerMethodField()
+
+    def get_ticket_types(self, event: Event) -> list[dict]:
+        now = timezone.now()
+        visible = [
+            ticket_type
+            for ticket_type in event.ticket_types.all()  # prefetched: no extra query
+            if ticket_type.visibility == TicketType.Visibility.PUBLIC
+            and (ticket_type.sales_start_at is None or ticket_type.sales_start_at <= now)
+            and (ticket_type.sales_end_at is None or ticket_type.sales_end_at >= now)
+        ]
+        return list(PublicTicketTypeSerializer(visible, many=True, context=self.context).data)
 
 
 class PublicEventFiltersSerializer(serializers.Serializer):
