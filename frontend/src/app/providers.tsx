@@ -28,7 +28,7 @@ export function AppProviders() {
         <AuthBootstrap>
           <RouterProvider router={router} />
         </AuthBootstrap>
-        <Toaster richColors position="top-right" />
+        <Toaster richColors position="bottom-right" />
       </QueryClientProvider>
     </ErrorBoundary>
   );

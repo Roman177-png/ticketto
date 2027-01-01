@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuthStore } from "@/features/auth/stores/auth-store";
@@ -9,8 +8,10 @@ export function ProtectedRoute() {
 
   if (status === "idle") {
     return (
-      <div className="flex min-h-svh items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+      <div className="flex min-h-svh items-center justify-center bg-background">
+        <span className="animate-pulse font-display text-2xl font-bold text-foreground">
+          Ticketo<span className="text-primary">.</span>
+        </span>
       </div>
     );
   }
