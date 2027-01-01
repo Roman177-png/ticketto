@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 
 from apps.common.money import Money
 from apps.events.models import Event
-from apps.events.services import create_price_tier, transition_event
+from apps.events.services import create_ticket_type, transition_event
 
 
 @pytest.mark.django_db(transaction=True)
@@ -19,13 +19,13 @@ def test_public_list_is_anonymous_and_hides_draft_events(on_sale_event: Event) -
 
 
 @pytest.mark.django_db(transaction=True)
-def test_public_list_cache_invalidates_when_a_price_tier_is_added(on_sale_event: Event) -> None:
+def test_public_list_cache_invalidates_when_a_ticket_type_is_added(on_sale_event: Event) -> None:
     client = APIClient()
 
     first = client.get("/api/catalog/events/")
     assert first.data["results"][0]["min_price"] is None
 
-    create_price_tier(
+    create_ticket_type(
         event=on_sale_event, name="GA", price=Money(Decimal("42.00"), "USD"), color="#112233"
     )
 

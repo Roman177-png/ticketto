@@ -6,7 +6,7 @@ import pytest
 from apps.common.money import Money
 from apps.events.models import Event
 from apps.events.selectors import search_public_events
-from apps.events.services import create_event, create_price_tier, transition_event
+from apps.events.services import create_event, create_ticket_type, transition_event
 from apps.organizations.models import Organization
 from apps.venues.models import Venue
 
@@ -93,9 +93,11 @@ def test_search_filters_by_date_range(organization: Organization, venue: Venue) 
 @pytest.mark.django_db
 def test_search_filters_by_price_range(organization: Organization, venue: Venue) -> None:
     cheap = _on_sale_event(organization=organization, venue=venue, name="Cheap Show")
-    create_price_tier(event=cheap, name="GA", price=Money(Decimal("20.00"), "USD"), color="#112233")
+    create_ticket_type(
+        event=cheap, name="GA", price=Money(Decimal("20.00"), "USD"), color="#112233"
+    )
     pricey = _on_sale_event(organization=organization, venue=venue, name="Pricey Show")
-    create_price_tier(
+    create_ticket_type(
         event=pricey, name="VIP", price=Money(Decimal("200.00"), "USD"), color="#112233"
     )
 

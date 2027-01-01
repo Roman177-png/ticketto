@@ -53,6 +53,7 @@ class Migration(migrations.Migration):
                 ('discount_code', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='orders', to='orders.discountcode')),
                 ('event', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='orders', to='events.event')),
                 ('hold', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='order', to='inventory.seathold')),
+                ('ga_hold', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='order', to='inventory.generaladmissionhold')),
             ],
         ),
         migrations.CreateModel(
@@ -64,8 +65,8 @@ class Migration(migrations.Migration):
                 ('unit_price_amount', models.DecimalField(decimal_places=2, max_digits=10)),
                 ('unit_price_currency', models.CharField(max_length=3)),
                 ('order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='orders.order')),
-                ('price_tier', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='order_items', to='events.pricetier')),
-                ('seat', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='venues.seat')),
+                ('ticket_type', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='order_items', to='events.tickettype')),
+                ('seat', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to='venues.seat')),
             ],
         ),
         migrations.AddConstraint(
@@ -98,6 +99,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='orderitem',
-            constraint=models.UniqueConstraint(fields=('order', 'seat'), name='unique_seat_per_order'),
+            constraint=models.UniqueConstraint(condition=models.Q(('seat__isnull', False)), fields=('order', 'seat'), name='unique_seat_per_order'),
         ),
     ]

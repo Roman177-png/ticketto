@@ -16,7 +16,7 @@ def recompute_daily_sales_for_event(*, event: Event) -> int:
             order__event=event, order__status=Order.Status.PAID, order__kind=Order.Kind.PRIMARY
         )
         .annotate(date=TruncDate("order__created_at"))
-        .values("date", "price_tier_id", "unit_price_currency")
+        .values("date", "ticket_type_id", "unit_price_currency")
         .annotate(tickets_sold=Count("id"), revenue_amount=Sum("unit_price_amount"))
     )
 
@@ -24,7 +24,7 @@ def recompute_daily_sales_for_event(*, event: Event) -> int:
     for row in rows:
         DailySalesStat.objects.update_or_create(
             event=event,
-            price_tier_id=row["price_tier_id"],
+            ticket_type_id=row["ticket_type_id"],
             date=row["date"],
             defaults={
                 "tickets_sold": row["tickets_sold"],

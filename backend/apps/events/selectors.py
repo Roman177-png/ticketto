@@ -6,9 +6,10 @@ from typing import cast
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import connection
 from django.db.models import F, Max, Min, Q, QuerySet
+from django.utils import timezone
 
 from apps.common.exceptions import NotFoundError
-from apps.events.models import Event, PriceAssignment, PriceTier
+from apps.events.models import Event, PriceAssignment, TicketType
 from apps.organizations.models import Organization
 
 EVENT_ORDERING_FIELDS = ("name", "starts_at", "status", "created_at")
@@ -44,26 +45,34 @@ def get_event_by_id(*, event_id: uuid.UUID | str) -> Event | None:
     return Event.objects.filter(id=event_id).select_related("venue").first()
 
 
-def list_price_tiers_for_event(*, event: Event) -> QuerySet[PriceTier]:
-    return PriceTier.objects.filter(event=event).order_by("name")
+def list_ticket_types_for_event(*, event: Event) -> QuerySet[TicketType]:
+    return TicketType.objects.filter(event=event).order_by("name")
 
 
-def get_price_tier_for_event(*, event: Event, price_tier_id: uuid.UUID | str) -> PriceTier:
-    price_tier = PriceTier.objects.filter(event=event, id=price_tier_id).first()
-    if price_tier is None:
-        raise NotFoundError("Price tier not found.")
-    return price_tier
+def get_ticket_type_for_event(*, event: Event, ticket_type_id: uuid.UUID | str) -> TicketType:
+    ticket_type = TicketType.objects.filter(event=event, id=ticket_type_id).first()
+    if ticket_type is None:
+        raise NotFoundError("Ticket type not found.")
+    return ticket_type
+
+
+def get_ticket_type_by_access_code(*, event: Event, code: str) -> TicketType | None:
+    if not code:
+        return None
+    return TicketType.objects.filter(
+        event=event, visibility=TicketType.Visibility.HIDDEN, access_code__iexact=code
+    ).first()
 
 
 def list_price_assignments_for_event(*, event: Event) -> QuerySet[PriceAssignment]:
-    return PriceAssignment.objects.filter(event=event).select_related("price_tier")
+    return PriceAssignment.objects.filter(event=event).select_related("ticket_type")
 
 
 def get_price_assignments_for_seats(
     *, event: Event, seat_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, PriceAssignment]:
     assignments = PriceAssignment.objects.filter(event=event, seat_id__in=seat_ids).select_related(
-        "price_tier"
+        "ticket_type"
     )
     return {cast(uuid.UUID, assignment.seat_id): assignment for assignment in assignments}
 
@@ -82,8 +91,8 @@ def search_public_events(
         Event.objects.filter(status__in=PUBLIC_EVENT_STATUSES)
         .select_related("venue")
         .annotate(
-            min_price=Min("price_tiers__price_amount"),
-            max_price=Max("price_tiers__price_amount"),
+            min_price=Min("ticket_types__price_amount"),
+            max_price=Max("ticket_types__price_amount"),
         )
     )
     if city:
@@ -121,9 +130,19 @@ def get_public_event(*, event_id: uuid.UUID | str) -> Event:
     event = (
         Event.objects.filter(id=event_id, status__in=PUBLIC_EVENT_STATUSES)
         .select_related("venue")
-        .prefetch_related("price_tiers")
+        .prefetch_related("ticket_types")
         .first()
     )
     if event is None:
         raise NotFoundError("Event not found.")
     return event
+
+
+def list_public_ticket_types_for_event(*, event: Event) -> QuerySet[TicketType]:
+    now = timezone.now()
+    return (
+        TicketType.objects.filter(event=event, visibility=TicketType.Visibility.PUBLIC)
+        .filter(Q(sales_start_at__isnull=True) | Q(sales_start_at__lte=now))
+        .filter(Q(sales_end_at__isnull=True) | Q(sales_end_at__gte=now))
+        .order_by("name")
+    )

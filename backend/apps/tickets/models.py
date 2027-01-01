@@ -15,7 +15,9 @@ class Ticket(BaseModel):
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="tickets")
     order_item = models.OneToOneField(OrderItem, on_delete=models.PROTECT, related_name="ticket")
     event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="tickets")
-    seat = models.ForeignKey(Seat, on_delete=models.PROTECT, related_name="tickets")
+    seat = models.ForeignKey(
+        Seat, on_delete=models.PROTECT, null=True, blank=True, related_name="tickets"
+    )
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name="tickets")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.VALID)
     # Bumped on reissue (a transfer, a later day) so a QR code printed before that

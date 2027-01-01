@@ -1,16 +1,113 @@
-import { CalendarDays, MapPin } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CalendarDays, Lock, MapPin, Minus, Plus } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import { useCatalogEventsRetrieve } from "@/api/generated/catalog/catalog";
+import { useCatalogEventsAccessCodeRetrieve, useCatalogEventsRetrieve } from "@/api/generated/catalog/catalog";
+import { useEventsGaHoldsCreate } from "@/api/generated/events/events";
+import type { PublicTicketType } from "@/api/generated/models";
+import { useOrdersCheckout, useOrdersCreate, useOrdersCreateCheckoutSession } from "@/api/generated/orders/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { ResaleListings } from "@/features/catalog/components/resale-listings";
 import { categoryLabel } from "@/features/catalog/lib/categories";
 import { formatMoney } from "@/lib/money";
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
+  const user = useAuthStore((state) => state.user);
   const event = useCatalogEventsRetrieve(eventId!);
+
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [codeInput, setCodeInput] = useState("");
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+
+  const accessCodeLookup = useCatalogEventsAccessCodeRetrieve(
+    eventId!,
+    { code: submittedCode ?? "" },
+    { query: { enabled: Boolean(submittedCode) } },
+  );
+
+  const createHold = useEventsGaHoldsCreate();
+  const createOrder = useOrdersCreate();
+  const checkoutOrder = useOrdersCheckout();
+  const createCheckoutSession = useOrdersCreateCheckoutSession();
+  const isReserving =
+    createHold.isPending ||
+    createOrder.isPending ||
+    checkoutOrder.isPending ||
+    createCheckoutSession.isPending;
+
+  const ticketTypes = useMemo(
+    () => (event.data?.ticket_types as unknown as PublicTicketType[] | undefined) ?? [],
+    [event.data],
+  );
+  const revealedType = accessCodeLookup.data;
+  const allTypes = useMemo(() => {
+    if (!revealedType || ticketTypes.some((type) => type.id === revealedType.id)) {
+      return ticketTypes;
+    }
+    return [...ticketTypes, revealedType];
+  }, [ticketTypes, revealedType]);
+  const hasSeatedType = allTypes.some((type) => type.tickets_remaining === null);
+
+  const handleSubmitCode = () => {
+    if (!codeInput.trim()) return;
+    setSubmittedCode(codeInput.trim());
+  };
+
+  const quantityFor = (typeId: string) => quantities[typeId] ?? 1;
+  const setQuantity = (typeId: string, quantity: number) =>
+    setQuantities((current) => ({ ...current, [typeId]: Math.max(1, quantity) }));
+
+  const handleReserve = (type: PublicTicketType) => {
+    if (!user) {
+      toast.error("Log in to reserve tickets.");
+      return;
+    }
+    createHold.mutate(
+      {
+        eventId: eventId!,
+        data: {
+          ticket_type_id: type.id,
+          quantity: quantityFor(type.id),
+          access_code: type.id === revealedType?.id ? (submittedCode ?? "") : "",
+        },
+      },
+      {
+        onSuccess: (hold) => {
+          createOrder.mutate(
+            { data: { ga_hold_id: hold.id } },
+            {
+              onSuccess: (order) => {
+                checkoutOrder.mutate(
+                  { orderId: order.id },
+                  {
+                    onSuccess: () => {
+                      createCheckoutSession.mutate(
+                        { orderId: order.id },
+                        {
+                          onSuccess: (session) => {
+                            window.location.href = session.checkout_url;
+                          },
+                          onError: () => toast.error("Couldn't start checkout. Try again."),
+                        },
+                      );
+                    },
+                    onError: () => toast.error("Couldn't start checkout. Try again."),
+                  },
+                );
+              },
+              onError: () => toast.error("Couldn't start checkout. Try again."),
+            },
+          );
+        },
+        onError: () => toast.error("Those tickets are no longer available in that quantity."),
+      },
+    );
+  };
 
   if (event.isLoading) {
     return (
@@ -73,35 +170,95 @@ export function EventDetailPage() {
         <div className="mt-10 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-semibold">Tickets</h2>
-            {data.status !== "sold_out" && (
+            {data.status !== "sold_out" && hasSeatedType && (
               <Button asChild>
                 <Link to={`/events/${data.id}/seats`}>Select seats</Link>
               </Button>
             )}
           </div>
-          {data.price_tiers.length === 0 && (
+          {allTypes.length === 0 && (
             <p className="text-muted-foreground">Pricing isn&apos;t available yet.</p>
           )}
           <div className="divide-y divide-dashed divide-border rounded-md border-2 border-foreground">
-            {data.price_tiers.map((tier) => (
-              <div key={tier.id} className="flex items-center justify-between gap-4 p-4">
-                <span className="flex items-center gap-2.5 font-medium">
-                  <span
-                    className="size-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: tier.color }}
-                    aria-hidden="true"
-                  />
-                  {tier.name}
-                </span>
-                <span className="flex flex-col items-end">
-                  <span className="font-display text-lg font-semibold">
-                    {formatMoney(tier.total_price_amount, tier.price_currency)}
+            {allTypes.map((type) => {
+              const isGeneralAdmission = type.tickets_remaining !== null;
+              const soldOut = type.tickets_remaining === 0;
+              return (
+                <div key={type.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                  <span className="flex items-center gap-2.5 font-medium">
+                    <span
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: type.color }}
+                      aria-hidden="true"
+                    />
+                    {type.name}
                   </span>
-                  <span className="text-xs text-muted-foreground">incl. service fee</span>
-                </span>
-              </div>
-            ))}
+                  <div className="flex items-center gap-4">
+                    <span className="flex flex-col items-end">
+                      <span className="font-display text-lg font-semibold">
+                        {formatMoney(type.total_price_amount, type.price_currency)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">incl. service fee</span>
+                    </span>
+                    {isGeneralAdmission &&
+                      (soldOut ? (
+                        <Badge variant="destructive">Sold out</Badge>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center rounded-md border border-border">
+                            <button
+                              type="button"
+                              className="p-2 text-muted-foreground hover:text-foreground"
+                              onClick={() => setQuantity(type.id, quantityFor(type.id) - 1)}
+                              aria-label="Fewer tickets"
+                            >
+                              <Minus className="size-3.5" />
+                            </button>
+                            <span className="w-6 text-center text-sm font-semibold">
+                              {quantityFor(type.id)}
+                            </span>
+                            <button
+                              type="button"
+                              className="p-2 text-muted-foreground hover:text-foreground"
+                              onClick={() => setQuantity(type.id, quantityFor(type.id) + 1)}
+                              aria-label="More tickets"
+                            >
+                              <Plus className="size-3.5" />
+                            </button>
+                          </div>
+                          <Button
+                            size="sm"
+                            onClick={() => handleReserve(type)}
+                            isLoading={isReserving}
+                          >
+                            Reserve
+                          </Button>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
+          {!revealedType && (
+            <div className="flex items-center gap-2 pt-2 text-sm text-muted-foreground">
+              <Lock className="size-4 shrink-0" />
+              <Input
+                value={codeInput}
+                onChange={(event) => setCodeInput(event.target.value)}
+                placeholder="Have an access code?"
+                className="h-9 max-w-xs"
+                onKeyDown={(event) => event.key === "Enter" && handleSubmitCode()}
+              />
+              <Button variant="outline" size="sm" onClick={handleSubmitCode}>
+                Unlock
+              </Button>
+            </div>
+          )}
+          {submittedCode && accessCodeLookup.isError && (
+            <p className="text-sm text-destructive">That access code didn&apos;t unlock anything.</p>
+          )}
         </div>
 
         <ResaleListings eventId={data.id} />

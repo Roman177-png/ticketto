@@ -2,8 +2,8 @@ from django.db import models
 
 from apps.accounts.models import User
 from apps.common.models import BaseModel
-from apps.events.models import Event, PriceTier
-from apps.inventory.models import SeatHold
+from apps.events.models import Event, TicketType
+from apps.inventory.models import GeneralAdmissionHold, SeatHold
 from apps.venues.models import Seat
 
 
@@ -63,6 +63,9 @@ class Order(BaseModel):
     hold = models.OneToOneField(
         SeatHold, on_delete=models.PROTECT, null=True, blank=True, related_name="order"
     )
+    ga_hold = models.OneToOneField(
+        GeneralAdmissionHold, on_delete=models.PROTECT, null=True, blank=True, related_name="order"
+    )
     discount_code = models.ForeignKey(
         DiscountCode, on_delete=models.PROTECT, null=True, blank=True, related_name="orders"
     )
@@ -98,15 +101,23 @@ class Order(BaseModel):
 
 class OrderItem(BaseModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    seat = models.ForeignKey(Seat, on_delete=models.PROTECT, related_name="+")
-    price_tier = models.ForeignKey(PriceTier, on_delete=models.PROTECT, related_name="order_items")
+    seat = models.ForeignKey(
+        Seat, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    ticket_type = models.ForeignKey(
+        TicketType, on_delete=models.PROTECT, related_name="order_items"
+    )
     unit_price_amount = models.DecimalField(max_digits=10, decimal_places=2)
     unit_price_currency = models.CharField(max_length=3)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["order", "seat"], name="unique_seat_per_order"),
+            models.UniqueConstraint(
+                fields=["order", "seat"],
+                condition=models.Q(seat__isnull=False),
+                name="unique_seat_per_order",
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.order_id} / {self.seat_id}"
+        return f"{self.order_id} / {self.seat_id or self.ticket_type_id}"

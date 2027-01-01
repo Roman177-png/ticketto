@@ -10,5 +10,4 @@ export interface VenueLayoutSummary {
   readonly sections: number;
   readonly rows: number;
   readonly seats: number;
-  readonly general_admission_zones: number;
 }

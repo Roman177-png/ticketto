@@ -84,7 +84,7 @@ def purchase_listing(*, listing: Listing, buyer: User) -> Order:
     OrderItem.objects.create(
         order=order,
         seat=ticket.seat,
-        price_tier=ticket.order_item.price_tier,
+        ticket_type=ticket.order_item.ticket_type,
         unit_price_amount=listing.price_amount,
         unit_price_currency=listing.price_currency,
     )

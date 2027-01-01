@@ -7,5 +7,8 @@
  */
 
 export interface OrderCreate {
-  hold_id: string;
+  /** @nullable */
+  hold_id?: string | null;
+  /** @nullable */
+  ga_hold_id?: string | null;
 }

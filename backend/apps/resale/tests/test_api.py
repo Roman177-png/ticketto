@@ -67,6 +67,7 @@ def test_listing_an_event_returns_only_active_listings(
 
     assert response.status_code == 200
     assert len(response.data) == 1
+    assert ticket.seat is not None
     assert response.data[0]["seat_label"] == ticket.seat.label
 
 

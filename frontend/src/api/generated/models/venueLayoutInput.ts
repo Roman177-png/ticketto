@@ -5,10 +5,8 @@
  * Reserved-seating ticketing platform.
  * OpenAPI spec version: 0.1.0
  */
-import type { GeneralAdmissionZoneInput } from './generalAdmissionZoneInput';
 import type { SectionInput } from './sectionInput';
 
 export interface VenueLayoutInput {
   sections?: SectionInput[];
-  general_admission_zones?: GeneralAdmissionZoneInput[];
 }

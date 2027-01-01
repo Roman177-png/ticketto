@@ -7,8 +7,9 @@
  */
 
 export interface OrderItem {
-  readonly seat_id: string;
-  readonly price_tier_id: string;
+  /** @nullable */
+  readonly seat_id: string | null;
+  readonly ticket_type_id: string;
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   readonly unit_price_amount: string;
   readonly unit_price_currency: string;

@@ -5,12 +5,10 @@ import { toast } from "sonner";
 
 import {
   useOrganizationsEventsPriceAssignmentsList,
-  useOrganizationsEventsPriceTiersList,
-  useOrganizationsEventsPriceTiersSeatsCreate,
-  useOrganizationsEventsPriceTiersZonesCreate,
   useOrganizationsEventsRetrieve,
+  useOrganizationsEventsTicketTypesList,
+  useOrganizationsEventsTicketTypesSeatsCreate,
   useOrganizationsVenuesSeatsList,
-  useOrganizationsVenuesZonesList,
 } from "@/api/generated/organizations/organizations";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,34 +25,22 @@ export function EventSeatMapPage() {
   const seats = useOrganizationsVenuesSeatsList(organizationId!, venueId!, {
     query: { enabled: Boolean(venueId) },
   });
-  const zones = useOrganizationsVenuesZonesList(organizationId!, venueId!, {
-    query: { enabled: Boolean(venueId) },
-  });
-  const priceTiers = useOrganizationsEventsPriceTiersList(organizationId!, eventId!);
+  const ticketTypes = useOrganizationsEventsTicketTypesList(organizationId!, eventId!);
   const assignments = useOrganizationsEventsPriceAssignmentsList(organizationId!, eventId!);
 
-  const assignSeats = useOrganizationsEventsPriceTiersSeatsCreate();
-  const assignZones = useOrganizationsEventsPriceTiersZonesCreate();
+  const assignSeats = useOrganizationsEventsTicketTypesSeatsCreate();
 
-  const [selectedTierId, setSelectedTierId] = useState<string | undefined>();
+  const [selectedTypeId, setSelectedTypeId] = useState<string | undefined>();
   const [selectedSeatIds, setSelectedSeatIds] = useState<Set<string>>(new Set());
-  const [selectedZoneIds, setSelectedZoneIds] = useState<Set<string>>(new Set());
 
-  const tierById = useMemo(
-    () => new Map(priceTiers.data?.map((tier) => [tier.id, tier]) ?? []),
-    [priceTiers.data],
+  const typeById = useMemo(
+    () => new Map(ticketTypes.data?.map((type) => [type.id, type]) ?? []),
+    [ticketTypes.data],
   );
-  const seatTierId = useMemo(() => {
+  const seatTypeId = useMemo(() => {
     const map = new Map<string, string>();
     for (const assignment of assignments.data ?? []) {
-      if (assignment.seat_id) map.set(assignment.seat_id, assignment.price_tier_id);
-    }
-    return map;
-  }, [assignments.data]);
-  const zoneTierId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const assignment of assignments.data ?? []) {
-      if (assignment.zone_id) map.set(assignment.zone_id, assignment.price_tier_id);
+      map.set(assignment.seat_id, assignment.ticket_type_id);
     }
     return map;
   }, [assignments.data]);
@@ -62,56 +48,42 @@ export function EventSeatMapPage() {
   const canvasSeats = useMemo<CanvasSeat[]>(
     () =>
       (seats.data ?? []).map((seat) => {
-        const tierId = seatTierId.get(seat.id);
+        const typeId = seatTypeId.get(seat.id);
         return {
           id: seat.id,
           x: seat.x,
           y: seat.y,
           label: `${seat.section_name}${seat.row_name}-${seat.label}`,
-          fill: tierId ? (tierById.get(tierId)?.color ?? UNASSIGNED_FILL) : UNASSIGNED_FILL,
+          fill: typeId ? (typeById.get(typeId)?.color ?? UNASSIGNED_FILL) : UNASSIGNED_FILL,
         };
       }),
-    [seats.data, seatTierId, tierById],
+    [seats.data, seatTypeId, typeById],
   );
 
   const handleAssign = () => {
-    if (!selectedTierId) {
-      toast.error("Pick a price tier first.");
+    if (!selectedTypeId) {
+      toast.error("Pick a ticket type first.");
       return;
     }
-    const tasks: Promise<unknown>[] = [];
-    if (selectedSeatIds.size > 0) {
-      tasks.push(
-        assignSeats.mutateAsync({
-          organizationId: organizationId!,
-          eventId: eventId!,
-          priceTierId: selectedTierId,
-          data: { seat_ids: [...selectedSeatIds] },
-        }),
-      );
-    }
-    if (selectedZoneIds.size > 0) {
-      tasks.push(
-        assignZones.mutateAsync({
-          organizationId: organizationId!,
-          eventId: eventId!,
-          priceTierId: selectedTierId,
-          data: { zone_ids: [...selectedZoneIds] },
-        }),
-      );
-    }
-    if (tasks.length === 0) {
-      toast.error("Select at least one seat or zone.");
+    if (selectedSeatIds.size === 0) {
+      toast.error("Select at least one seat.");
       return;
     }
-    void Promise.all(tasks).then(
-      () => {
-        toast.success("Price tier assigned");
-        setSelectedSeatIds(new Set());
-        setSelectedZoneIds(new Set());
-        void assignments.refetch();
+    assignSeats.mutate(
+      {
+        organizationId: organizationId!,
+        eventId: eventId!,
+        ticketTypeId: selectedTypeId,
+        data: { seat_ids: [...selectedSeatIds] },
       },
-      () => toast.error("Could not assign the price tier."),
+      {
+        onSuccess: () => {
+          toast.success("Ticket type assigned");
+          setSelectedSeatIds(new Set());
+          void assignments.refetch();
+        },
+        onError: () => toast.error("Could not assign the ticket type."),
+      },
     );
   };
 
@@ -132,70 +104,31 @@ export function EventSeatMapPage() {
         <h1 className="font-display text-lg font-semibold">{event.data?.name} — seat map</h1>
 
         <div className="ml-auto flex items-center gap-2">
-          <Select value={selectedTierId} onValueChange={setSelectedTierId}>
+          <Select value={selectedTypeId} onValueChange={setSelectedTypeId}>
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="Pick a price tier" />
+              <SelectValue placeholder="Pick a ticket type" />
             </SelectTrigger>
             <SelectContent>
-              {priceTiers.data?.map((tier) => (
-                <SelectItem key={tier.id} value={tier.id}>
-                  {tier.name}
-                </SelectItem>
-              ))}
+              {ticketTypes.data
+                ?.filter((type) => type.capacity === null)
+                .map((type) => (
+                  <SelectItem key={type.id} value={type.id}>
+                    {type.name}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
           <Button
             onClick={handleAssign}
-            isLoading={assignSeats.isPending || assignZones.isPending}
-            disabled={selectedSeatIds.size === 0 && selectedZoneIds.size === 0}
+            isLoading={assignSeats.isPending}
+            disabled={selectedSeatIds.size === 0}
           >
-            Assign ({selectedSeatIds.size + selectedZoneIds.size})
+            Assign ({selectedSeatIds.size})
           </Button>
         </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-64 shrink-0 overflow-y-auto border-r border-border p-4">
-          <h2 className="mb-3 font-display text-sm font-semibold uppercase text-muted-foreground">
-            Zones
-          </h2>
-          <div className="flex flex-col gap-2">
-            {zones.data?.map((zone) => {
-              const tierId = zoneTierId.get(zone.id);
-              const color = tierId ? tierById.get(tierId)?.color : undefined;
-              const selected = selectedZoneIds.has(zone.id);
-              return (
-                <button
-                  key={zone.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedZoneIds((current) => {
-                      const next = new Set(current);
-                      if (next.has(zone.id)) next.delete(zone.id);
-                      else next.add(zone.id);
-                      return next;
-                    })
-                  }
-                  className={`flex items-center justify-between rounded-md border px-3 py-2 text-sm ${
-                    selected ? "border-ring" : "border-border"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="size-3 rounded-full"
-                      style={{ backgroundColor: color ?? UNASSIGNED_FILL }}
-                    />
-                    {zone.name}
-                  </span>
-                  <span className="text-muted-foreground">{zone.capacity}</span>
-                </button>
-              );
-            })}
-            {zones.data?.length === 0 && (
-              <p className="text-sm text-muted-foreground">No zones for this venue.</p>
-            )}
-          </div>
-        </aside>
         <SeatCanvas
           seats={canvasSeats}
           selectedIds={selectedSeatIds}

@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.accounts.services import register_user
 from apps.common.money import Money
 from apps.events.models import Event
-from apps.events.services import assign_seats_to_tier, create_price_tier, transition_event
+from apps.events.services import assign_seats_to_tier, create_ticket_type, transition_event
 from apps.inventory.services import generate_event_inventory, hold_seats
 from apps.orders.models import Order
 from apps.orders.selectors import get_cancellation_refund_report
@@ -40,7 +40,7 @@ def test_cancelling_an_event_refunds_paid_orders_and_revokes_tickets(
     buyer: User,
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
-    price_tier = create_price_tier(
+    ticket_type = create_ticket_type(
         event=event, name="General", price=Money(Decimal("50.00"), "USD"), color="#c2540f"
     )
     with django_capture_on_commit_callbacks(execute=True):
@@ -48,7 +48,7 @@ def test_cancelling_an_event_refunds_paid_orders_and_revokes_tickets(
     event = transition_event(event=event, to_status=Event.Status.ON_SALE)
     generate_event_inventory(event=event)
     seats = list(Seat.objects.filter(event_seats__event=event).order_by("label"))
-    assign_seats_to_tier(price_tier=price_tier, seats=seats)
+    assign_seats_to_tier(ticket_type=ticket_type, seats=seats)
 
     hold = hold_seats(event=event, user=buyer, seat_ids=[seats[0].id])
     order = create_order_from_hold(hold=hold, user=buyer)

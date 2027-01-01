@@ -6,9 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface GeneralAdmissionZoneInput {
-  /** @maxLength 120 */
-  name: string;
-  /** @minimum 1 */
-  capacity: number;
-}
+export type CatalogEventsAccessCodeRetrieveParams = {
+  code: string;
+};

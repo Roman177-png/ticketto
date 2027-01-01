@@ -10,7 +10,7 @@ from apps.tickets.models import Ticket
 def list_tickets_for_owner(*, owner: User) -> QuerySet[Ticket]:
     return (
         Ticket.objects.filter(owner=owner)
-        .select_related("event", "event__venue", "seat", "order_item__price_tier")
+        .select_related("event", "event__venue", "seat", "order_item__ticket_type")
         .order_by("-created_at")
     )
 
@@ -18,7 +18,7 @@ def list_tickets_for_owner(*, owner: User) -> QuerySet[Ticket]:
 def get_ticket_for_owner(*, ticket_id: uuid.UUID | str, owner: User) -> Ticket:
     ticket = (
         Ticket.objects.filter(id=ticket_id, owner=owner)
-        .select_related("event", "event__venue", "seat", "order_item__price_tier")
+        .select_related("event", "event__venue", "seat", "order_item__ticket_type")
         .first()
     )
     if ticket is None:

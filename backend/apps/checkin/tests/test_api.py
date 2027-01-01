@@ -75,6 +75,7 @@ def test_sync_accepts_a_valid_scan(
     assert response.status_code == 200
     assert response.data[0]["result"] == "accepted"
     assert response.data[0]["ticket_id"] == str(ticket.id)
+    assert ticket.seat is not None
     assert response.data[0]["row_name"] == ticket.seat.row.name
 
 

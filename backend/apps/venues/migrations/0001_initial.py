@@ -54,17 +54,6 @@ class Migration(migrations.Migration):
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='sections', to='venues.venue'),
         ),
         migrations.CreateModel(
-            name='GeneralAdmissionZone',
-            fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=120)),
-                ('capacity', models.PositiveIntegerField()),
-                ('venue', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='general_admission_zones', to='venues.venue')),
-            ],
-        ),
-        migrations.CreateModel(
             name='Seat',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
@@ -87,13 +76,5 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name='section',
             constraint=models.UniqueConstraint(fields=('venue', 'name'), name='unique_section_name_per_venue'),
-        ),
-        migrations.AddConstraint(
-            model_name='generaladmissionzone',
-            constraint=models.UniqueConstraint(fields=('venue', 'name'), name='unique_ga_zone_name_per_venue'),
-        ),
-        migrations.AddConstraint(
-            model_name='generaladmissionzone',
-            constraint=models.CheckConstraint(condition=models.Q(('capacity__gt', 0)), name='ga_zone_capacity_positive'),
         ),
     ]

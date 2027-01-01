@@ -7,9 +7,9 @@ from apps.common.events import dispatch
 from apps.common.exceptions import ConflictError, ValidationError
 from apps.common.money import Money
 from apps.events.events import EventCancelled, EventCatalogChanged
-from apps.events.models import Event, PriceAssignment, PriceTier
+from apps.events.models import Event, PriceAssignment, TicketType
 from apps.organizations.models import Organization
-from apps.venues.models import GeneralAdmissionZone, Seat, Venue
+from apps.venues.models import Seat, Venue
 
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     Event.Status.DRAFT: {Event.Status.PUBLISHED, Event.Status.CANCELLED},
@@ -49,41 +49,56 @@ def create_event(
     )
 
 
-def create_price_tier(*, event: Event, name: str, price: Money, color: str) -> PriceTier:
-    price_tier = PriceTier.objects.create(
+def create_ticket_type(
+    *,
+    event: Event,
+    name: str,
+    price: Money,
+    color: str,
+    capacity: int | None = None,
+    sales_start_at: datetime | None = None,
+    sales_end_at: datetime | None = None,
+    per_order_limit: int | None = None,
+    per_buyer_limit: int | None = None,
+    visibility: str = TicketType.Visibility.PUBLIC,
+    access_code: str = "",
+    access_code_max_uses: int | None = None,
+) -> TicketType:
+    if sales_start_at is not None and sales_end_at is not None and sales_end_at <= sales_start_at:
+        raise ValidationError("sales_end_at must be after sales_start_at.")
+    if visibility == TicketType.Visibility.HIDDEN and not access_code:
+        raise ValidationError("A hidden ticket type needs an access code.")
+
+    ticket_type = TicketType.objects.create(
         event=event,
         name=name,
         price_amount=price.amount,
         price_currency=price.currency,
         color=color,
+        capacity=capacity,
+        sales_start_at=sales_start_at,
+        sales_end_at=sales_end_at,
+        per_order_limit=per_order_limit,
+        per_buyer_limit=per_buyer_limit,
+        visibility=visibility,
+        access_code=access_code,
+        access_code_max_uses=access_code_max_uses,
     )
     transaction.on_commit(lambda: dispatch(EventCatalogChanged(event_id=event.id)))
-    return price_tier
+    return ticket_type
 
 
-def assign_seats_to_tier(*, price_tier: PriceTier, seats: list[Seat]) -> list[PriceAssignment]:
-    event = price_tier.event
+def assign_seats_to_tier(*, ticket_type: TicketType, seats: list[Seat]) -> list[PriceAssignment]:
+    event = ticket_type.event
+    if ticket_type.is_general_admission:
+        raise ValidationError("Cannot assign seats to a general admission ticket type.")
     for seat in seats:
         if seat.row.section.venue_id != event.venue_id:
             raise ValidationError(f"Seat {seat.id} does not belong to this event's venue.")
 
     PriceAssignment.objects.filter(event=event, seat__in=seats).delete()
     return PriceAssignment.objects.bulk_create(
-        PriceAssignment(event=event, price_tier=price_tier, seat=seat) for seat in seats
-    )
-
-
-def assign_zones_to_tier(
-    *, price_tier: PriceTier, zones: list[GeneralAdmissionZone]
-) -> list[PriceAssignment]:
-    event = price_tier.event
-    for zone in zones:
-        if zone.venue_id != event.venue_id:
-            raise ValidationError(f"Zone {zone.id} does not belong to this event's venue.")
-
-    PriceAssignment.objects.filter(event=event, zone__in=zones).delete()
-    return PriceAssignment.objects.bulk_create(
-        PriceAssignment(event=event, price_tier=price_tier, zone=zone) for zone in zones
+        PriceAssignment(event=event, ticket_type=ticket_type, seat=seat) for seat in seats
     )
 
 

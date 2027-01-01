@@ -56,7 +56,6 @@ def venue(organization: Organization) -> Venue:
                 ],
             }
         ],
-        general_admission_zones=[],
     )
     return venue
 

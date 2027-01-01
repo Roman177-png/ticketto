@@ -25,11 +25,11 @@ class Migration(migrations.Migration):
                 ('revenue_amount', models.DecimalField(decimal_places=2, default=0, max_digits=12)),
                 ('revenue_currency', models.CharField(max_length=3)),
                 ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='daily_sales_stats', to='events.event')),
-                ('price_tier', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='daily_sales_stats', to='events.pricetier')),
+                ('ticket_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='daily_sales_stats', to='events.tickettype')),
             ],
             options={
                 'indexes': [models.Index(fields=['event', 'date'], name='daily_sales_event_date_idx')],
-                'constraints': [models.UniqueConstraint(fields=('event', 'price_tier', 'date'), name='unique_daily_sales_stat')],
+                'constraints': [models.UniqueConstraint(fields=('event', 'ticket_type', 'date'), name='unique_daily_sales_stat')],
             },
         ),
     ]

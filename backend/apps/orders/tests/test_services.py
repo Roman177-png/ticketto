@@ -14,7 +14,7 @@ from apps.events.models import Event
 from apps.events.services import (
     assign_seats_to_tier,
     create_event,
-    create_price_tier,
+    create_ticket_type,
     transition_event,
 )
 from apps.inventory.models import SeatHold
@@ -90,9 +90,9 @@ def test_checkout_order_applies_the_service_fee(held_seats: SeatHold, buyer: Use
 def test_checkout_order_charges_no_fee_for_a_free_ticket(
     on_sale_event: Event, buyer: User
 ) -> None:
-    from apps.events.models import PriceTier
+    from apps.events.models import TicketType
 
-    PriceTier.objects.filter(event=on_sale_event).update(price_amount=Decimal("0.00"))
+    TicketType.objects.filter(event=on_sale_event).update(price_amount=Decimal("0.00"))
     seats = list(Seat.objects.filter(event_seats__event=on_sale_event).order_by("label"))
     hold = hold_seats(event=on_sale_event, user=buyer, seat_ids=[seats[0].id])
     order = create_order_from_hold(hold=hold, user=buyer)
@@ -221,7 +221,6 @@ def test_discount_code_race_allows_exactly_one_use(organization: Organization) -
                 ],
             }
         ],
-        general_admission_zones=[],
     )
     starts_at = timezone.now() + timedelta(days=30)
     race_event = create_event(
@@ -231,14 +230,14 @@ def test_discount_code_race_allows_exactly_one_use(organization: Organization) -
         starts_at=starts_at,
         ends_at=starts_at + timedelta(hours=3),
     )
-    price_tier = create_price_tier(
+    ticket_type = create_ticket_type(
         event=race_event, name="General", price=Money(Decimal("50.00"), "USD"), color="#c2540f"
     )
     transition_event(event=race_event, to_status=Event.Status.PUBLISHED)
     race_event = transition_event(event=race_event, to_status=Event.Status.ON_SALE)
     generate_event_inventory(event=race_event)
     seats = list(Seat.objects.filter(event_seats__event=race_event).order_by("label"))
-    assign_seats_to_tier(price_tier=price_tier, seats=seats)
+    assign_seats_to_tier(ticket_type=ticket_type, seats=seats)
 
     now = timezone.now()
     code = create_discount_code(

@@ -58,22 +58,3 @@ class Seat(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.row_id} / {self.label}"
-
-
-class GeneralAdmissionZone(BaseModel):
-    venue = models.ForeignKey(
-        Venue, on_delete=models.CASCADE, related_name="general_admission_zones"
-    )
-    name = models.CharField(max_length=120)
-    capacity = models.PositiveIntegerField()
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["venue", "name"], name="unique_ga_zone_name_per_venue"),
-            models.CheckConstraint(
-                condition=models.Q(capacity__gt=0), name="ga_zone_capacity_positive"
-            ),
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.venue_id} / {self.name}"

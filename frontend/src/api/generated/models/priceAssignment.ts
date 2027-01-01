@@ -7,9 +7,6 @@
  */
 
 export interface PriceAssignment {
-  readonly price_tier_id: string;
-  /** @nullable */
-  readonly seat_id: string | null;
-  /** @nullable */
-  readonly zone_id: string | null;
+  readonly ticket_type_id: string;
+  readonly seat_id: string;
 }

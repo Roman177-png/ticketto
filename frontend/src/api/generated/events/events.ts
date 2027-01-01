@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GeneralAdmissionHold,
+  GeneralAdmissionHoldCreate,
   HoldCreate,
   QueueStatus,
   SeatHold
@@ -52,7 +54,282 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const eventsSeatHoldsCreate = (
+export const eventsGaHoldsCreate = (
+    eventId: string,
+    generalAdmissionHoldCreate: GeneralAdmissionHoldCreate,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<GeneralAdmissionHold>(
+      {url: `/api/events/${eventId}/ga-holds/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: generalAdmissionHoldCreate, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsGaHoldsCreateMutationKey = () => ['eventsGaHoldsCreate'] as const;
+
+export const getEventsGaHoldsCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsCreate>>, TError,EventsGaHoldsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsCreate>>, TError,EventsGaHoldsCreateMutationVariables, TContext> => {
+
+const mutationKey = getEventsGaHoldsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eventsGaHoldsCreate>>, EventsGaHoldsCreateMutationVariables> = (props) => {
+          const {eventId,data} = props ?? {};
+
+          return  eventsGaHoldsCreate(eventId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EventsGaHoldsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof eventsGaHoldsCreate>>>
+    export type EventsGaHoldsCreateMutationBody = GeneralAdmissionHoldCreate
+    export type EventsGaHoldsCreateMutationError = unknown
+    export type EventsGaHoldsCreateMutationVariables = {eventId: string;data: GeneralAdmissionHoldCreate}
+
+    export const useEventsGaHoldsCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsCreate>>, TError,EventsGaHoldsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eventsGaHoldsCreate>>,
+        TError,
+        EventsGaHoldsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEventsGaHoldsCreateMutationOptions(options), queryClient);
+    }
+    export const eventsGaHoldsRetrieve = (
+    eventId: string,
+    holdId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<GeneralAdmissionHold>(
+      {url: `/api/events/${eventId}/ga-holds/${holdId}/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsGaHoldsRetrieveQueryKey = (eventId: string,
+    holdId: string,) => {
+    const queryKey = [
+    `/api/events/${eventId}/ga-holds/${holdId}/`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, unknown>;
+    }
+
+
+export const getEventsGaHoldsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError = unknown>(eventId: string,
+    holdId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEventsGaHoldsRetrieveQueryKey(eventId,holdId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>> = ({ signal }) => eventsGaHoldsRetrieve(eventId,holdId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: eventId !== null && eventId !== undefined && holdId !== null && holdId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> }
+}
+
+export type EventsGaHoldsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>>
+export type EventsGaHoldsRetrieveQueryError = unknown
+
+
+export function useEventsGaHoldsRetrieve<TData = Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError = unknown>(
+ eventId: string,
+    holdId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> }
+export function useEventsGaHoldsRetrieve<TData = Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError = unknown>(
+ eventId: string,
+    holdId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> }
+export function useEventsGaHoldsRetrieve<TData = Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError = unknown>(
+ eventId: string,
+    holdId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> }
+export function useEventsGaHoldsRetrieve<TData = Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError = unknown>(
+ eventId: string,
+    holdId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> } {
+
+  const queryOptions = getEventsGaHoldsRetrieveQueryOptions(eventId,holdId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof eventsGaHoldsRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const eventsGaHoldsExtend = (
+    eventId: string,
+    holdId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<GeneralAdmissionHold>(
+      {url: `/api/events/${eventId}/ga-holds/${holdId}/`, method: 'PATCH', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsGaHoldsExtendMutationKey = () => ['eventsGaHoldsExtend'] as const;
+
+export const getEventsGaHoldsExtendMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsExtend>>, TError,EventsGaHoldsExtendMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsExtend>>, TError,EventsGaHoldsExtendMutationVariables, TContext> => {
+
+const mutationKey = getEventsGaHoldsExtendMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eventsGaHoldsExtend>>, EventsGaHoldsExtendMutationVariables> = (props) => {
+          const {eventId,holdId} = props ?? {};
+
+          return  eventsGaHoldsExtend(eventId,holdId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EventsGaHoldsExtendMutationResult = NonNullable<Awaited<ReturnType<typeof eventsGaHoldsExtend>>>
+
+    export type EventsGaHoldsExtendMutationError = unknown
+    export type EventsGaHoldsExtendMutationVariables = {eventId: string;holdId: string}
+
+    export const useEventsGaHoldsExtend = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsExtend>>, TError,EventsGaHoldsExtendMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eventsGaHoldsExtend>>,
+        TError,
+        EventsGaHoldsExtendMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEventsGaHoldsExtendMutationOptions(options), queryClient);
+    }
+    export const eventsGaHoldsRelease = (
+    eventId: string,
+    holdId: string,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<void>(
+      {url: `/api/events/${eventId}/ga-holds/${holdId}/`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEventsGaHoldsReleaseMutationKey = () => ['eventsGaHoldsRelease'] as const;
+
+export const getEventsGaHoldsReleaseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsRelease>>, TError,EventsGaHoldsReleaseMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsRelease>>, TError,EventsGaHoldsReleaseMutationVariables, TContext> => {
+
+const mutationKey = getEventsGaHoldsReleaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eventsGaHoldsRelease>>, EventsGaHoldsReleaseMutationVariables> = (props) => {
+          const {eventId,holdId} = props ?? {};
+
+          return  eventsGaHoldsRelease(eventId,holdId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EventsGaHoldsReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof eventsGaHoldsRelease>>>
+
+    export type EventsGaHoldsReleaseMutationError = unknown
+    export type EventsGaHoldsReleaseMutationVariables = {eventId: string;holdId: string}
+
+    export const useEventsGaHoldsRelease = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eventsGaHoldsRelease>>, TError,EventsGaHoldsReleaseMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eventsGaHoldsRelease>>,
+        TError,
+        EventsGaHoldsReleaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEventsGaHoldsReleaseMutationOptions(options), queryClient);
+    }
+    export const eventsSeatHoldsCreate = (
     eventId: string,
     holdCreate: HoldCreate,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal

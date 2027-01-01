@@ -50,8 +50,8 @@ def _outcome(check_in: CheckIn) -> ScanOutcome:
         result=check_in.result,
         reason=check_in.reason,
         ticket_id=ticket.id if ticket else None,
-        row_name=ticket.seat.row.name if ticket else None,
-        seat_label=ticket.seat.label if ticket else None,
+        row_name=ticket.seat.row.name if ticket and ticket.seat else None,
+        seat_label=ticket.seat.label if ticket and ticket.seat else None,
     )
 
 

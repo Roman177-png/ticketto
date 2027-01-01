@@ -7,27 +7,24 @@ from apps.billing.selectors import get_fee_settings
 from apps.billing.services import calculate_service_fee
 from apps.common.exceptions import NotFoundError
 from apps.common.money import Money
-from apps.events.models import Event, PriceAssignment
-from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
+from apps.events.models import Event, PriceAssignment, TicketType
+from apps.inventory.models import EventSeat, GeneralAdmissionHold, SeatHold
 
 
 def list_event_seats(*, event: Event) -> QuerySet[EventSeat]:
     return EventSeat.objects.filter(event=event)
 
 
-def list_event_zone_inventories(*, event: Event) -> QuerySet[EventZoneInventory]:
-    return EventZoneInventory.objects.filter(event=event)
-
-
 def get_inventory_summary(*, event: Event) -> dict[str, int]:
     seats = list_event_seats(event=event)
-    zones = list(list_event_zone_inventories(event=event))
+    ga_types = list(TicketType.objects.filter(event=event, capacity__isnull=False))
     return {
         "seats_total": seats.count(),
         "seats_available": seats.filter(status=EventSeat.Status.AVAILABLE).count(),
-        "zones_total": len(zones),
-        "zone_capacity_total": sum(zone.capacity for zone in zones),
-        "zone_sold_total": sum(zone.sold for zone in zones),
+        "ga_types_total": len(ga_types),
+        "ga_capacity_total": sum(ticket_type.capacity or 0 for ticket_type in ga_types),
+        "ga_sold_total": sum(ticket_type.sold for ticket_type in ga_types),
+        "ga_held_total": sum(ticket_type.held for ticket_type in ga_types),
     }
 
 
@@ -49,13 +46,33 @@ def list_seat_ids_for_hold(*, hold: SeatHold) -> list[uuid.UUID]:
     return list(EventSeat.objects.filter(hold=hold).values_list("seat_id", flat=True))
 
 
+def get_general_admission_hold_for_user(
+    *, event: Event, hold_id: uuid.UUID | str, user: User
+) -> GeneralAdmissionHold:
+    hold = GeneralAdmissionHold.objects.filter(event=event, id=hold_id, user=user).first()
+    if hold is None:
+        raise NotFoundError("General admission hold not found.")
+    return hold
+
+
+def get_general_admission_hold_for_user_by_id(
+    *, hold_id: uuid.UUID | str, user: User
+) -> GeneralAdmissionHold:
+    hold = (
+        GeneralAdmissionHold.objects.filter(id=hold_id, user=user)
+        .select_related("event", "ticket_type")
+        .first()
+    )
+    if hold is None:
+        raise NotFoundError("General admission hold not found.")
+    return hold
+
+
 def list_public_seat_map(*, event: Event) -> list[dict]:
     event_seats = EventSeat.objects.filter(event=event).select_related("seat__row__section")
     assignment_by_seat_id = {
         assignment.seat_id: assignment
-        for assignment in PriceAssignment.objects.filter(
-            event=event, seat_id__isnull=False
-        ).select_related("price_tier")
+        for assignment in PriceAssignment.objects.filter(event=event).select_related("ticket_type")
     }
 
     fee_settings = get_fee_settings()
@@ -63,7 +80,7 @@ def list_public_seat_map(*, event: Event) -> list[dict]:
     for event_seat in event_seats:
         seat = event_seat.seat
         assignment = assignment_by_seat_id.get(seat.id)
-        tier = assignment.price_tier if assignment else None
+        tier = assignment.ticket_type if assignment else None
         service_fee_amount = None
         total_price_amount = None
         if tier is not None:

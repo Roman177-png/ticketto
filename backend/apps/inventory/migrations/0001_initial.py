@@ -29,19 +29,4 @@ class Migration(migrations.Migration):
                 'constraints': [models.UniqueConstraint(fields=('event', 'seat'), name='unique_event_seat')],
             },
         ),
-        migrations.CreateModel(
-            name='EventZoneInventory',
-            fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('capacity', models.PositiveIntegerField()),
-                ('sold', models.PositiveIntegerField(default=0)),
-                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='zone_inventories', to='events.event')),
-                ('zone', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='event_inventories', to='venues.generaladmissionzone')),
-            ],
-            options={
-                'constraints': [models.UniqueConstraint(fields=('event', 'zone'), name='unique_event_zone_inventory'), models.CheckConstraint(condition=models.Q(('sold__lte', models.F('capacity'))), name='event_zone_sold_lte_capacity')],
-            },
-        ),
     ]

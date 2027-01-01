@@ -92,7 +92,7 @@ def test_scanner_cannot_import_layout(
 
     response = _client_for(scanner).post(
         f"/api/organizations/{organization.id}/venues/{venue.id}/layout/",
-        {"sections": [], "general_admission_zones": []},
+        {"sections": []},
         format="json",
     )
 
@@ -129,22 +129,16 @@ def test_member_can_list_seats_with_real_ids(
                 ],
             }
         ],
-        general_admission_zones=[{"name": "Lawn", "capacity": 50}],
     )
 
     seats_response = _client_for(owner).get(
         f"/api/organizations/{organization.id}/venues/{venue.id}/seats/"
-    )
-    zones_response = _client_for(owner).get(
-        f"/api/organizations/{organization.id}/venues/{venue.id}/zones/"
     )
 
     assert seats_response.status_code == 200
     assert seats_response.data[0]["label"] == "1"
     assert seats_response.data[0]["row_name"] == "1"
     assert seats_response.data[0]["section_name"] == "A"
-    assert zones_response.status_code == 200
-    assert zones_response.data[0]["name"] == "Lawn"
 
 
 @pytest.mark.django_db

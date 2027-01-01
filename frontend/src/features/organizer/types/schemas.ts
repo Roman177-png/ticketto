@@ -31,7 +31,14 @@ export const createEventSchema = z
   });
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
-export const createPriceTierSchema = z.object({
+const optionalPositiveInt = z
+  .string()
+  .refine((value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1), {
+    message: "Must be a positive whole number",
+  })
+  .optional();
+
+export const createTicketTypeSchema = z.object({
   name: z.string().min(1, "Name is required").max(120),
   price_amount: z.string().refine((value) => !Number.isNaN(Number(value)) && Number(value) >= 0, {
     message: "Price cannot be negative",
@@ -41,8 +48,16 @@ export const createPriceTierSchema = z.object({
     .length(3, "Use a 3-letter currency code")
     .transform((value) => value.toUpperCase()),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex color like #4f46e5"),
+  capacity: optionalPositiveInt,
+  sales_start_at: z.string().optional(),
+  sales_end_at: z.string().optional(),
+  per_order_limit: optionalPositiveInt,
+  per_buyer_limit: optionalPositiveInt,
+  visibility: z.enum(["public", "hidden"]),
+  access_code: z.string().max(40).optional(),
+  access_code_max_uses: optionalPositiveInt,
 });
-export type CreatePriceTierInput = z.infer<typeof createPriceTierSchema>;
+export type CreateTicketTypeInput = z.infer<typeof createTicketTypeSchema>;
 
 export const inviteMemberSchema = z.object({
   email: z.string().email("Enter a valid email address"),

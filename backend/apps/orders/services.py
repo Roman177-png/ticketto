@@ -13,8 +13,8 @@ from apps.common.exceptions import ConflictError, ValidationError
 from apps.common.money import Money
 from apps.events.models import Event
 from apps.events.selectors import get_price_assignments_for_seats
-from apps.inventory.models import EventSeat, SeatHold
-from apps.inventory.services import release_hold
+from apps.inventory.models import EventSeat, GeneralAdmissionHold, SeatHold
+from apps.inventory.services import release_general_admission_hold, release_hold
 from apps.orders.events import OrderRefunded
 from apps.orders.models import DiscountCode, Order, OrderItem
 
@@ -75,12 +75,12 @@ def create_order_from_hold(*, hold: SeatHold, user: User) -> Order:
     if missing:
         raise ValidationError("Some seats in this hold have no price assigned.")
 
-    currencies = {assignment.price_tier.price_currency for assignment in assignments.values()}
+    currencies = {assignment.ticket_type.price_currency for assignment in assignments.values()}
     if len(currencies) > 1:
         raise ValidationError("Seats in this hold have mixed currencies.")
     currency = currencies.pop()
 
-    tier_prices = (assignments[seat_id].price_tier.price_amount for seat_id in seat_ids)
+    tier_prices = (assignments[seat_id].ticket_type.price_amount for seat_id in seat_ids)
     subtotal = _round(sum(tier_prices, Decimal(0)))
 
     order = Order.objects.create(
@@ -98,11 +98,47 @@ def create_order_from_hold(*, hold: SeatHold, user: User) -> Order:
         OrderItem(
             order=order,
             seat_id=seat_id,
-            price_tier=assignments[seat_id].price_tier,
-            unit_price_amount=assignments[seat_id].price_tier.price_amount,
-            unit_price_currency=assignments[seat_id].price_tier.price_currency,
+            ticket_type=assignments[seat_id].ticket_type,
+            unit_price_amount=assignments[seat_id].ticket_type.price_amount,
+            unit_price_currency=assignments[seat_id].ticket_type.price_currency,
         )
         for seat_id in seat_ids
+    )
+    return order
+
+
+@transaction.atomic
+def create_order_from_general_admission_hold(*, hold: GeneralAdmissionHold, user: User) -> Order:
+    if hold.user_id != user.id:
+        raise ConflictError("This hold does not belong to you.")
+    if hold.status != GeneralAdmissionHold.Status.ACTIVE or hold.expires_at <= timezone.now():
+        raise ConflictError("This hold is no longer active.")
+    if Order.objects.filter(ga_hold=hold).exists():
+        raise ConflictError("An order already exists for this hold.")
+
+    ticket_type = hold.ticket_type
+    subtotal = _round(ticket_type.price_amount * hold.quantity)
+
+    order = Order.objects.create(
+        event=hold.event,
+        buyer=user,
+        ga_hold=hold,
+        currency=ticket_type.price_currency,
+        subtotal_amount=subtotal,
+        discount_amount=Decimal(0),
+        service_fee_amount=Decimal(0),
+        total_amount=subtotal,
+        expires_at=hold.expires_at,
+    )
+    OrderItem.objects.bulk_create(
+        OrderItem(
+            order=order,
+            seat=None,
+            ticket_type=ticket_type,
+            unit_price_amount=ticket_type.price_amount,
+            unit_price_currency=ticket_type.price_currency,
+        )
+        for _ in range(hold.quantity)
     )
     return order
 
@@ -153,6 +189,12 @@ def apply_discount_code(*, order: Order, user: User, code: str) -> Order:
     return order
 
 
+def _hold_is_stale(hold: SeatHold | GeneralAdmissionHold | None, *, active_status: str) -> bool:
+    if hold is None:
+        return False
+    return hold.status != active_status or hold.expires_at <= timezone.now()
+
+
 def checkout_order(*, order: Order, user: User) -> Order:
     # The hold-expired branch commits its own EXPIRED status in its own transaction
     # before raising, so that status change survives the ConflictError unwinding
@@ -161,15 +203,17 @@ def checkout_order(*, order: Order, user: User) -> Order:
     hold_is_stale = False
     with transaction.atomic():
         order = (
-            Order.objects.select_for_update(of=("self",)).select_related("hold").get(id=order.id)
+            Order.objects.select_for_update(of=("self",))
+            .select_related("hold", "ga_hold")
+            .get(id=order.id)
         )
         if order.buyer_id != user.id:
             raise ConflictError("This order does not belong to you.")
         if order.status != Order.Status.PENDING:
             raise ConflictError("This order has already been checked out.")
-        hold_is_stale = order.hold is not None and (
-            order.hold.status != SeatHold.Status.ACTIVE or order.hold.expires_at <= timezone.now()
-        )
+        hold_is_stale = _hold_is_stale(
+            order.hold, active_status=SeatHold.Status.ACTIVE
+        ) or _hold_is_stale(order.ga_hold, active_status=GeneralAdmissionHold.Status.ACTIVE)
         if hold_is_stale:
             order.status = Order.Status.EXPIRED
             order.save(update_fields=["status"])
@@ -202,7 +246,11 @@ def checkout_order(*, order: Order, user: User) -> Order:
 
 @transaction.atomic
 def cancel_order(*, order: Order, user: User) -> Order:
-    order = Order.objects.select_for_update(of=("self",)).select_related("hold").get(id=order.id)
+    order = (
+        Order.objects.select_for_update(of=("self",))
+        .select_related("hold", "ga_hold")
+        .get(id=order.id)
+    )
     if order.buyer_id != user.id:
         raise ConflictError("This order does not belong to you.")
     if order.status not in (Order.Status.PENDING, Order.Status.AWAITING_PAYMENT):
@@ -212,6 +260,8 @@ def cancel_order(*, order: Order, user: User) -> Order:
     order.save(update_fields=["status"])
     if order.hold is not None and order.hold.status == SeatHold.Status.ACTIVE:
         release_hold(hold=order.hold, user=user)
+    elif order.ga_hold is not None and order.ga_hold.status == GeneralAdmissionHold.Status.ACTIVE:
+        release_general_admission_hold(hold=order.ga_hold, user=user)
     return order
 
 
@@ -231,13 +281,19 @@ def refund_order_after_event_cancellation(*, order_id: uuid.UUID | str) -> bool:
 
 def expire_stale_orders() -> int:
     """Celery-beat sweep: an order whose hold expired or was released without ever
-    reaching payment has no seats behind it anymore, so it can't be paid for. A
-    resale order has no hold at all, so it's caught by its own expiry instead."""
+    reaching payment has no seats or tickets behind it anymore, so it can't be paid
+    for. A resale order has no hold at all, so it's caught by its own expiry instead."""
     stale_ids = list(
         Order.objects.filter(status__in=(Order.Status.PENDING, Order.Status.AWAITING_PAYMENT))
         .filter(
             Q(hold__status__in=(SeatHold.Status.EXPIRED, SeatHold.Status.RELEASED))
-            | Q(hold__isnull=True, expires_at__lte=timezone.now())
+            | Q(
+                ga_hold__status__in=(
+                    GeneralAdmissionHold.Status.EXPIRED,
+                    GeneralAdmissionHold.Status.RELEASED,
+                )
+            )
+            | Q(hold__isnull=True, ga_hold__isnull=True, expires_at__lte=timezone.now())
         )
         .values_list("id", flat=True)
     )

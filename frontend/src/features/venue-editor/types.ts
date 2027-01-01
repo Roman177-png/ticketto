@@ -20,15 +20,8 @@ export interface EditorSection {
   rows: EditorRow[];
 }
 
-export interface EditorZone {
-  id: string;
-  name: string;
-  capacity: number;
-}
-
 export interface EditorLayout {
   sections: EditorSection[];
-  zones: EditorZone[];
 }
 
 function makeId(): string {
@@ -36,7 +29,7 @@ function makeId(): string {
 }
 
 export function createEmptyLayout(): EditorLayout {
-  return { sections: [], zones: [] };
+  return { sections: [] };
 }
 
 export function fromVenueLayoutInput(input: VenueLayoutInput): EditorLayout {
@@ -56,11 +49,6 @@ export function fromVenueLayoutInput(input: VenueLayoutInput): EditorLayout {
         })),
       })),
     })),
-    zones: (input.general_admission_zones ?? []).map((zone) => ({
-      id: makeId(),
-      name: zone.name,
-      capacity: zone.capacity,
-    })),
   };
 }
 
@@ -77,10 +65,6 @@ export function toVenueLayoutInput(layout: EditorLayout): VenueLayoutInput {
           seat_type: seat.seatType,
         })),
       })),
-    })),
-    general_admission_zones: layout.zones.map((zone) => ({
-      name: zone.name,
-      capacity: zone.capacity,
     })),
   };
 }

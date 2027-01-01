@@ -7,8 +7,8 @@
  */
 
 export interface TierRevenue {
-  readonly price_tier_id: string;
-  readonly price_tier_name: string;
+  readonly ticket_type_id: string;
+  readonly ticket_type_name: string;
   readonly tickets_sold: number;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   readonly revenue_amount: string;
