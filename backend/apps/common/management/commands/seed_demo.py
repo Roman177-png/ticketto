@@ -11,15 +11,14 @@ from apps.common.money import Money
 from apps.events.models import Event
 from apps.events.services import (
     assign_seats_to_tier,
-    assign_zones_to_tier,
     create_event,
-    create_price_tier,
+    create_ticket_type,
     transition_event,
 )
 from apps.inventory.services import generate_event_inventory
 from apps.organizations.models import Membership, Organization
 from apps.organizations.services import create_organization
-from apps.venues.models import GeneralAdmissionZone, Seat, Venue
+from apps.venues.models import Seat, Venue
 from apps.venues.services import create_venue, import_venue_layout
 
 PASSWORD = "DemoPass123!"
@@ -83,9 +82,7 @@ class Command(BaseCommand):
             }
             for row_index in range(1, 6)
         ]
-        import_venue_layout(
-            venue=venue, sections=[{"name": "Main floor", "rows": rows}], general_admission_zones=[]
-        )
+        import_venue_layout(venue=venue, sections=[{"name": "Main floor", "rows": rows}])
         return venue
 
     def _seed_seated_event(self, organization: Organization, venue: Venue) -> Event:
@@ -101,26 +98,26 @@ class Command(BaseCommand):
                 ends_at=datetime.now(UTC) + timedelta(days=30, hours=3),
             )
 
-        if not event.price_tiers.exists():
+        if not event.ticket_types.exists():
             seats = list(Seat.objects.filter(row__section__venue=venue))
             front_rows = {"1", "2"}
             vip_seats = [seat for seat in seats if seat.row.name in front_rows]
             general_seats = [seat for seat in seats if seat.row.name not in front_rows]
 
-            vip_tier = create_price_tier(
+            vip_tier = create_ticket_type(
                 event=event,
                 name="VIP",
                 price=Money(amount=Decimal(150), currency="USD"),
                 color="#B8322D",
             )
-            general_tier = create_price_tier(
+            general_tier = create_ticket_type(
                 event=event,
                 name="General",
                 price=Money(amount=Decimal(60), currency="USD"),
                 color="#1B1B1B",
             )
-            assign_seats_to_tier(price_tier=vip_tier, seats=vip_seats)
-            assign_seats_to_tier(price_tier=general_tier, seats=general_seats)
+            assign_seats_to_tier(ticket_type=vip_tier, seats=vip_seats)
+            assign_seats_to_tier(ticket_type=general_tier, seats=general_seats)
 
         self._publish_and_go_on_sale(event)
         return event
@@ -129,13 +126,7 @@ class Command(BaseCommand):
         venue = Venue.objects.filter(organization=organization, name="Demo Workshop Loft").first()
         if venue is not None:
             return venue
-        venue = create_venue(organization=organization, name="Demo Workshop Loft", city="Warsaw")
-        import_venue_layout(
-            venue=venue,
-            sections=[],
-            general_admission_zones=[{"name": "Main floor", "capacity": 40}],
-        )
-        return venue
+        return create_venue(organization=organization, name="Demo Workshop Loft", city="Warsaw")
 
     def _seed_general_admission_event(self, organization: Organization, venue: Venue) -> Event:
         event = Event.objects.filter(organization=organization, name="Demo Workshop").first()
@@ -150,15 +141,14 @@ class Command(BaseCommand):
                 ends_at=datetime.now(UTC) + timedelta(days=14, hours=4),
             )
 
-        if not event.price_tiers.exists():
-            zone = GeneralAdmissionZone.objects.get(venue=venue, name="Main floor")
-            tier = create_price_tier(
+        if not event.ticket_types.exists():
+            create_ticket_type(
                 event=event,
                 name="Entry",
                 price=Money(amount=Decimal(25), currency="USD"),
                 color="#1B1B1B",
+                capacity=40,
             )
-            assign_zones_to_tier(price_tier=tier, zones=[zone])
 
         self._publish_and_go_on_sale(event)
         return event

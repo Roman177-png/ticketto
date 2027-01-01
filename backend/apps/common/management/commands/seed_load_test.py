@@ -16,7 +16,7 @@ from apps.events.models import Event
 from apps.events.services import (
     assign_seats_to_tier,
     create_event,
-    create_price_tier,
+    create_ticket_type,
     transition_event,
 )
 from apps.inventory.models import EventSeat, SeatHold
@@ -68,9 +68,7 @@ class Command(BaseCommand):
                 }
                 for row_index in range(1, 11)
             ]
-            import_venue_layout(
-                venue=venue, sections=[{"name": "A", "rows": rows}], general_admission_zones=[]
-            )
+            import_venue_layout(venue=venue, sections=[{"name": "A", "rows": rows}])
 
         event = Event.objects.filter(organization=organization, name="Load Test Night").first()
         if event is None:
@@ -82,15 +80,15 @@ class Command(BaseCommand):
                 ends_at=datetime(2030, 1, 1, 23, tzinfo=UTC),
             )
 
-        if not event.price_tiers.exists():
-            price_tier = create_price_tier(
+        if not event.ticket_types.exists():
+            ticket_type = create_ticket_type(
                 event=event,
                 name="General",
                 price=Money(amount=Decimal(50), currency="USD"),
                 color="#000000",
             )
             seats = list(Seat.objects.filter(row__section__venue=venue))
-            assign_seats_to_tier(price_tier=price_tier, seats=seats)
+            assign_seats_to_tier(ticket_type=ticket_type, seats=seats)
 
         # re-run safe regardless of which status a previous, possibly interrupted,
         # run left the event in
