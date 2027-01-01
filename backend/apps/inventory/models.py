@@ -2,8 +2,8 @@ from django.db import models
 
 from apps.accounts.models import User
 from apps.common.models import BaseModel
-from apps.events.models import Event
-from apps.venues.models import GeneralAdmissionZone, Seat
+from apps.events.models import Event, TicketType
+from apps.venues.models import Seat
 
 
 class SeatHold(BaseModel):
@@ -49,22 +49,30 @@ class EventSeat(BaseModel):
         return f"{self.event_id} / {self.seat_id}"
 
 
-class EventZoneInventory(BaseModel):
-    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="zone_inventories")
-    zone = models.ForeignKey(
-        GeneralAdmissionZone, on_delete=models.CASCADE, related_name="event_inventories"
+class GeneralAdmissionHold(BaseModel):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        RELEASED = "released", "Released"
+        EXPIRED = "expired", "Expired"
+
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE, related_name="general_admission_holds"
     )
-    capacity = models.PositiveIntegerField()
-    sold = models.PositiveIntegerField(default=0)
+    ticket_type = models.ForeignKey(TicketType, on_delete=models.CASCADE, related_name="holds")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="general_admission_holds")
+    quantity = models.PositiveIntegerField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    expires_at = models.DateTimeField()
 
     class Meta:
+        indexes = [
+            models.Index(fields=["event", "status", "expires_at"], name="ga_hold_sweep_idx"),
+        ]
         constraints = [
-            models.UniqueConstraint(fields=["event", "zone"], name="unique_event_zone_inventory"),
             models.CheckConstraint(
-                condition=models.Q(sold__lte=models.F("capacity")),
-                name="event_zone_sold_lte_capacity",
+                condition=models.Q(quantity__gt=0), name="ga_hold_quantity_positive"
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.event_id} / {self.zone_id}"
+        return f"{self.event_id} / {self.user_id} / {self.status}"

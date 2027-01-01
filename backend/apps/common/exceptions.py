@@ -40,3 +40,8 @@ class SeatUnavailableError(ConflictError):
 class MaxTicketsExceededError(ConflictError):
     title = "Ticket limit exceeded"
     code = "max_tickets_exceeded"
+
+
+class TicketsUnavailableError(ConflictError):
+    title = "Tickets unavailable"
+    code = "tickets_unavailable"

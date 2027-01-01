@@ -36,4 +36,26 @@ class Migration(migrations.Migration):
             model_name='seathold',
             index=models.Index(fields=['event', 'status', 'expires_at'], name='seat_hold_sweep_idx'),
         ),
+        migrations.CreateModel(
+            name='GeneralAdmissionHold',
+            fields=[
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('quantity', models.PositiveIntegerField()),
+                ('status', models.CharField(choices=[('active', 'Active'), ('released', 'Released'), ('expired', 'Expired')], default='active', max_length=20)),
+                ('expires_at', models.DateTimeField()),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='general_admission_holds', to='events.event')),
+                ('ticket_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='holds', to='events.tickettype')),
+                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='general_admission_holds', to=settings.AUTH_USER_MODEL)),
+            ],
+        ),
+        migrations.AddIndex(
+            model_name='generaladmissionhold',
+            index=models.Index(fields=['event', 'status', 'expires_at'], name='ga_hold_sweep_idx'),
+        ),
+        migrations.AddConstraint(
+            model_name='generaladmissionhold',
+            constraint=models.CheckConstraint(condition=models.Q(('quantity__gt', 0)), name='ga_hold_quantity_positive'),
+        ),
     ]

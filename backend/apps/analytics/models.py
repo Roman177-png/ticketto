@@ -1,13 +1,13 @@
 from django.db import models
 
 from apps.common.models import BaseModel
-from apps.events.models import Event, PriceTier
+from apps.events.models import Event, TicketType
 
 
 class DailySalesStat(BaseModel):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="daily_sales_stats")
-    price_tier = models.ForeignKey(
-        PriceTier, on_delete=models.CASCADE, related_name="daily_sales_stats"
+    ticket_type = models.ForeignKey(
+        TicketType, on_delete=models.CASCADE, related_name="daily_sales_stats"
     )
     date = models.DateField()
     tickets_sold = models.PositiveIntegerField(default=0)
@@ -17,7 +17,7 @@ class DailySalesStat(BaseModel):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["event", "price_tier", "date"], name="unique_daily_sales_stat"
+                fields=["event", "ticket_type", "date"], name="unique_daily_sales_stat"
             ),
         ]
         indexes = [
@@ -25,4 +25,4 @@ class DailySalesStat(BaseModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.event_id} / {self.price_tier_id} / {self.date}"
+        return f"{self.event_id} / {self.ticket_type_id} / {self.date}"

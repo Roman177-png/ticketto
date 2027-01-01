@@ -31,7 +31,7 @@ class Migration(migrations.Migration):
             ],
         ),
         migrations.CreateModel(
-            name='PriceTier',
+            name='TicketType',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
@@ -40,7 +40,18 @@ class Migration(migrations.Migration):
                 ('price_amount', models.DecimalField(decimal_places=2, max_digits=10)),
                 ('price_currency', models.CharField(max_length=3)),
                 ('color', models.CharField(max_length=7)),
-                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='price_tiers', to='events.event')),
+                ('capacity', models.PositiveIntegerField(blank=True, null=True)),
+                ('held', models.PositiveIntegerField(default=0)),
+                ('sold', models.PositiveIntegerField(default=0)),
+                ('sales_start_at', models.DateTimeField(blank=True, null=True)),
+                ('sales_end_at', models.DateTimeField(blank=True, null=True)),
+                ('per_order_limit', models.PositiveIntegerField(blank=True, null=True)),
+                ('per_buyer_limit', models.PositiveIntegerField(blank=True, null=True)),
+                ('visibility', models.CharField(choices=[('public', 'Public'), ('hidden', 'Hidden')], default='public', max_length=10)),
+                ('access_code', models.CharField(blank=True, default='', max_length=40)),
+                ('access_code_max_uses', models.PositiveIntegerField(blank=True, null=True)),
+                ('access_code_used_count', models.PositiveIntegerField(default=0)),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ticket_types', to='events.event')),
             ],
         ),
         migrations.CreateModel(
@@ -50,9 +61,8 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='price_assignments', to='events.event')),
-                ('seat', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='venues.seat')),
-                ('zone', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='venues.generaladmissionzone')),
-                ('price_tier', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='assignments', to='events.pricetier')),
+                ('seat', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to='venues.seat')),
+                ('ticket_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='assignments', to='events.tickettype')),
             ],
         ),
         migrations.AddConstraint(
@@ -60,19 +70,23 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='event_ends_after_starts'),
         ),
         migrations.AddConstraint(
-            model_name='pricetier',
-            constraint=models.UniqueConstraint(fields=('event', 'name'), name='unique_price_tier_name_per_event'),
+            model_name='tickettype',
+            constraint=models.UniqueConstraint(fields=('event', 'name'), name='unique_ticket_type_name_per_event'),
+        ),
+        migrations.AddConstraint(
+            model_name='tickettype',
+            constraint=models.UniqueConstraint(condition=~models.Q(('access_code', '')), fields=('event', 'access_code'), name='unique_ticket_type_access_code_per_event'),
+        ),
+        migrations.AddConstraint(
+            model_name='tickettype',
+            constraint=models.CheckConstraint(condition=models.Q(('capacity__isnull', True), ('capacity__gte', models.F('sold') + models.F('held')), _connector='OR'), name='ticket_type_pool_not_oversold'),
+        ),
+        migrations.AddConstraint(
+            model_name='tickettype',
+            constraint=models.CheckConstraint(condition=models.Q(('access_code_max_uses__isnull', True), ('access_code_used_count__lte', models.F('access_code_max_uses')), _connector='OR'), name='ticket_type_access_code_uses_within_limit'),
         ),
         migrations.AddConstraint(
             model_name='priceassignment',
-            constraint=models.UniqueConstraint(condition=models.Q(('seat__isnull', False)), fields=('event', 'seat'), name='unique_seat_price_assignment_per_event'),
-        ),
-        migrations.AddConstraint(
-            model_name='priceassignment',
-            constraint=models.UniqueConstraint(condition=models.Q(('zone__isnull', False)), fields=('event', 'zone'), name='unique_zone_price_assignment_per_event'),
-        ),
-        migrations.AddConstraint(
-            model_name='priceassignment',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('seat__isnull', False), ('zone__isnull', True)), models.Q(('seat__isnull', True), ('zone__isnull', False)), _connector='OR'), name='price_assignment_exactly_one_target'),
+            constraint=models.UniqueConstraint(fields=('event', 'seat'), name='unique_seat_price_assignment_per_event'),
         ),
     ]

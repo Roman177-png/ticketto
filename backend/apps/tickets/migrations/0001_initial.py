@@ -33,7 +33,7 @@ class Migration(migrations.Migration):
                 ('order', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='tickets', to='orders.order')),
                 ('order_item', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='ticket', to='orders.orderitem')),
                 ('owner', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='tickets', to=settings.AUTH_USER_MODEL)),
-                ('seat', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='tickets', to='venues.seat')),
+                ('seat', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='tickets', to='venues.seat')),
             ],
             options={
                 'indexes': [models.Index(fields=['owner'], name='ticket_owner_idx')],
