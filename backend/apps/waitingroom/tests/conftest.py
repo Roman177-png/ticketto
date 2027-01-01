@@ -7,8 +7,8 @@ import pytest
 from apps.accounts.models import User
 from apps.accounts.services import register_user
 from apps.common.money import Money
-from apps.events.models import Event, PriceTier
-from apps.events.services import create_event, create_price_tier, transition_event
+from apps.events.models import Event, TicketType
+from apps.events.services import create_event, create_ticket_type, transition_event
 from apps.inventory.services import generate_event_inventory
 from apps.organizations.models import Organization
 from apps.organizations.services import create_organization
@@ -60,7 +60,6 @@ def venue(organization: Organization) -> Venue:
                 ],
             }
         ],
-        general_admission_zones=[],
     )
     return venue
 
@@ -78,14 +77,14 @@ def event(organization: Organization, venue: Venue) -> Event:
 
 
 @pytest.fixture
-def price_tier(event: Event) -> PriceTier:
-    return create_price_tier(
+def ticket_type(event: Event) -> TicketType:
+    return create_ticket_type(
         event=event, name="General", price=Money(Decimal("50.00"), "USD"), color="#c2540f"
     )
 
 
 @pytest.fixture
-def on_sale_event(event: Event, price_tier: PriceTier) -> Event:
+def on_sale_event(event: Event, ticket_type: TicketType) -> Event:
     transition_event(event=event, to_status=Event.Status.PUBLISHED)
     event = transition_event(event=event, to_status=Event.Status.ON_SALE)
     generate_event_inventory(event=event)

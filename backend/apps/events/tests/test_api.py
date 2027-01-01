@@ -165,18 +165,18 @@ def test_scanner_cannot_transition_event(
 
 
 @pytest.mark.django_db
-def test_create_price_tier_and_assign_seats_and_zones(
+def test_create_ticket_type_and_assign_seats(
     organization: Organization, event: Event, venue: Venue, owner: User
 ) -> None:
     client = _client_for(owner)
     base_url = f"{_events_url(organization)}{event.id}"
 
     tier_response = client.post(
-        f"{base_url}/price-tiers/",
+        f"{base_url}/ticket-types/",
         {"name": "VIP", "price_amount": "150.00", "price_currency": "PLN", "color": "#ff0000"},
     )
     assert tier_response.status_code == 201
-    price_tier_id = tier_response.data["id"]
+    ticket_type_id = tier_response.data["id"]
 
     section = venue.sections.first()
     assert section is not None
@@ -185,31 +185,41 @@ def test_create_price_tier_and_assign_seats_and_zones(
     seat = row.seats.first()
     assert seat is not None
     seats_response = client.post(
-        f"{base_url}/price-tiers/{price_tier_id}/seats/", {"seat_ids": [str(seat.id)]}
+        f"{base_url}/ticket-types/{ticket_type_id}/seats/", {"seat_ids": [str(seat.id)]}
     )
     assert seats_response.status_code == 204
 
-    zone = venue.general_admission_zones.first()
-    assert zone is not None
-    zones_response = client.post(
-        f"{base_url}/price-tiers/{price_tier_id}/zones/", {"zone_ids": [str(zone.id)]}
-    )
-    assert zones_response.status_code == 204
-
     assignments_response = client.get(f"{base_url}/price-assignments/")
     assert assignments_response.status_code == 200
-    assigned_seat_ids = {item["seat_id"] for item in assignments_response.data if item["seat_id"]}
-    assigned_zone_ids = {item["zone_id"] for item in assignments_response.data if item["zone_id"]}
+    assigned_seat_ids = {item["seat_id"] for item in assignments_response.data}
     assert assigned_seat_ids == {str(seat.id)}
-    assert assigned_zone_ids == {str(zone.id)}
 
 
 @pytest.mark.django_db
-def test_price_tier_rejects_invalid_color(
+def test_create_general_admission_ticket_type(
     organization: Organization, event: Event, owner: User
 ) -> None:
     response = _client_for(owner).post(
-        f"{_events_url(organization)}{event.id}/price-tiers/",
+        f"{_events_url(organization)}{event.id}/ticket-types/",
+        {
+            "name": "Lawn",
+            "price_amount": "25.00",
+            "price_currency": "PLN",
+            "color": "#00ff00",
+            "capacity": 100,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.data["capacity"] == 100
+
+
+@pytest.mark.django_db
+def test_ticket_type_rejects_invalid_color(
+    organization: Organization, event: Event, owner: User
+) -> None:
+    response = _client_for(owner).post(
+        f"{_events_url(organization)}{event.id}/ticket-types/",
         {"name": "VIP", "price_amount": "150.00", "price_currency": "PLN", "color": "red"},
     )
 
@@ -233,4 +243,3 @@ def test_inventory_endpoint_reports_summary_after_publish(
 
     assert response.status_code == 200
     assert response.data["seats_total"] == 2
-    assert response.data["zones_total"] == 1

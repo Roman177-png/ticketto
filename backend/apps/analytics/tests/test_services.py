@@ -8,7 +8,7 @@ from apps.accounts.services import register_user
 from apps.analytics.models import DailySalesStat
 from apps.analytics.services import recompute_daily_sales_for_event
 from apps.analytics.tests.conftest import make_paid_order
-from apps.events.models import Event, PriceTier
+from apps.events.models import Event, TicketType
 from apps.inventory.services import hold_seats
 from apps.orders.services import create_order_from_hold
 from apps.resale.services import create_listing, fulfill_resale_purchase, purchase_listing
@@ -18,7 +18,7 @@ from apps.venues.models import Seat
 
 @pytest.mark.django_db
 def test_recompute_groups_by_date_and_tier(
-    on_sale_event: Event, price_tier: PriceTier, vip_tier: PriceTier, buyer: User
+    on_sale_event: Event, ticket_type: TicketType, vip_tier: TicketType, buyer: User
 ) -> None:
     seats = list(Seat.objects.filter(event_seats__event=on_sale_event).order_by("label"))
     day_one = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
@@ -29,8 +29,8 @@ def test_recompute_groups_by_date_and_tier(
     updated = recompute_daily_sales_for_event(event=on_sale_event)
 
     assert updated == 2
-    general_stat = DailySalesStat.objects.get(event=on_sale_event, price_tier=price_tier)
-    vip_stat = DailySalesStat.objects.get(event=on_sale_event, price_tier=vip_tier)
+    general_stat = DailySalesStat.objects.get(event=on_sale_event, ticket_type=ticket_type)
+    vip_stat = DailySalesStat.objects.get(event=on_sale_event, ticket_type=vip_tier)
     assert general_stat.date.isoformat() == "2027-01-01"
     assert general_stat.tickets_sold == 1
     assert general_stat.revenue_amount == Decimal("50.00")
@@ -67,7 +67,7 @@ def test_recompute_ignores_unpaid_orders(on_sale_event: Event, buyer: User) -> N
 
 @pytest.mark.django_db
 def test_recompute_ignores_resale_orders(
-    on_sale_event: Event, price_tier: PriceTier, buyer: User
+    on_sale_event: Event, ticket_type: TicketType, buyer: User
 ) -> None:
     seats = list(Seat.objects.filter(event_seats__event=on_sale_event).order_by("label"))
     primary_order = make_paid_order(
@@ -83,6 +83,6 @@ def test_recompute_ignores_resale_orders(
 
     recompute_daily_sales_for_event(event=on_sale_event)
 
-    stat = DailySalesStat.objects.get(event=on_sale_event, price_tier=price_tier)
+    stat = DailySalesStat.objects.get(event=on_sale_event, ticket_type=ticket_type)
     assert stat.tickets_sold == 1
     assert stat.revenue_amount == Decimal("50.00")

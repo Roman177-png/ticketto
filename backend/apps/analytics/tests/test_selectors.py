@@ -14,7 +14,7 @@ from apps.analytics.selectors import (
 from apps.analytics.services import recompute_daily_sales_for_event
 from apps.analytics.tests.conftest import make_paid_order
 from apps.checkin.models import CheckIn
-from apps.events.models import Event, PriceTier
+from apps.events.models import Event, TicketType
 from apps.inventory.models import EventSeat
 from apps.tickets.services import issue_tickets_for_order
 from apps.venues.models import Seat
@@ -39,7 +39,7 @@ def test_sales_over_time_sums_across_tiers_per_day(
 
 @pytest.mark.django_db
 def test_revenue_per_tier_sums_across_days(
-    on_sale_event: Event, price_tier: PriceTier, buyer: User
+    on_sale_event: Event, ticket_type: TicketType, buyer: User
 ) -> None:
     seats = list(Seat.objects.filter(event_seats__event=on_sale_event).order_by("label"))
     make_paid_order(
@@ -51,7 +51,7 @@ def test_revenue_per_tier_sums_across_days(
     recompute_daily_sales_for_event(event=on_sale_event)
 
     breakdown = get_revenue_per_tier(event=on_sale_event)
-    general = next(row for row in breakdown if row.price_tier_id == price_tier.id)
+    general = next(row for row in breakdown if row.ticket_type_id == ticket_type.id)
 
     assert general.tickets_sold == 2
     assert general.revenue_amount == 100

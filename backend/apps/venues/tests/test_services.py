@@ -2,7 +2,7 @@ import pytest
 from django.db import IntegrityError
 
 from apps.organizations.models import Organization
-from apps.venues.models import GeneralAdmissionZone, Row, Seat, Section, Venue
+from apps.venues.models import Row, Seat, Section, Venue
 from apps.venues.services import create_venue, import_venue_layout
 
 
@@ -32,17 +32,14 @@ def test_import_layout_creates_sections_rows_seats(venue: Venue) -> None:
                 ],
             }
         ],
-        general_admission_zones=[{"name": "Lawn", "capacity": 500}],
     )
 
     assert summary.sections == 1
     assert summary.rows == 1
     assert summary.seats == 2
-    assert summary.general_admission_zones == 1
     assert Section.objects.filter(venue=venue).count() == 1
     assert Row.objects.count() == 1
     assert Seat.objects.count() == 2
-    assert GeneralAdmissionZone.objects.filter(venue=venue, capacity=500).exists()
 
 
 @pytest.mark.django_db
@@ -60,7 +57,6 @@ def test_import_layout_replaces_existing_layout(venue: Venue) -> None:
                 ],
             }
         ],
-        general_admission_zones=[],
     )
 
     summary = import_venue_layout(
@@ -76,7 +72,6 @@ def test_import_layout_replaces_existing_layout(venue: Venue) -> None:
                 ],
             }
         ],
-        general_admission_zones=[],
     )
 
     assert summary.sections == 1
@@ -105,11 +100,7 @@ def test_import_layout_uses_bulk_create_for_5000_seats(venue: Venue) -> None:
     ]
 
     started_at = time.monotonic()
-    summary = import_venue_layout(
-        venue=venue,
-        sections=[{"name": "Main", "rows": rows}],
-        general_admission_zones=[],
-    )
+    summary = import_venue_layout(venue=venue, sections=[{"name": "Main", "rows": rows}])
     elapsed = time.monotonic() - started_at
 
     assert summary.seats == 5000
@@ -124,9 +115,3 @@ def test_seat_label_must_be_unique_within_row(venue: Venue) -> None:
 
     with pytest.raises(IntegrityError):
         Seat.objects.create(row=row, label="1", x=1.0, y=0.0)
-
-
-@pytest.mark.django_db
-def test_general_admission_zone_capacity_must_be_positive(venue: Venue) -> None:
-    with pytest.raises(IntegrityError):
-        GeneralAdmissionZone.objects.create(venue=venue, name="Lawn", capacity=0)

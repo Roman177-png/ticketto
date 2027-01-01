@@ -10,7 +10,7 @@ from apps.events.models import Event, PriceAssignment
 from apps.events.services import (
     assign_seats_to_tier,
     create_event,
-    create_price_tier,
+    create_ticket_type,
     transition_event,
 )
 from apps.organizations.models import Organization
@@ -83,13 +83,13 @@ def test_sold_out_can_go_back_on_sale(event: Event) -> None:
 
 
 @pytest.mark.django_db
-def test_create_price_tier_stores_money_fields(event: Event) -> None:
-    price_tier = create_price_tier(
+def test_create_ticket_type_stores_money_fields(event: Event) -> None:
+    ticket_type = create_ticket_type(
         event=event, name="VIP", price=Money(Decimal("199.99"), "PLN"), color="#ff0000"
     )
 
-    assert price_tier.price_amount == Decimal("199.99")
-    assert price_tier.price_currency == "PLN"
+    assert ticket_type.price_amount == Decimal("199.99")
+    assert ticket_type.price_currency == "PLN"
 
 
 @pytest.mark.django_db
@@ -98,7 +98,7 @@ def test_assign_seats_to_tier_rejects_seat_from_other_venue(
 ) -> None:
     from apps.venues.services import create_venue, import_venue_layout
 
-    price_tier = create_price_tier(
+    ticket_type = create_ticket_type(
         event=event, name="Standard", price=Money(Decimal("50.00"), "PLN"), color="#00ff00"
     )
     other_venue = create_venue(organization=organization, name="Other Hall")
@@ -115,27 +115,26 @@ def test_assign_seats_to_tier_rejects_seat_from_other_venue(
                 ],
             }
         ],
-        general_admission_zones=[],
     )
     foreign_seat = Seat.objects.get(row__section__venue=other_venue)
 
     with pytest.raises(ValidationError):
-        assign_seats_to_tier(price_tier=price_tier, seats=[foreign_seat])
+        assign_seats_to_tier(ticket_type=ticket_type, seats=[foreign_seat])
 
 
 @pytest.mark.django_db
 def test_assign_seats_to_tier_replaces_previous_assignment(event: Event) -> None:
-    tier_a = create_price_tier(
+    tier_a = create_ticket_type(
         event=event, name="A", price=Money(Decimal("10.00"), "PLN"), color="#111111"
     )
-    tier_b = create_price_tier(
+    tier_b = create_ticket_type(
         event=event, name="B", price=Money(Decimal("20.00"), "PLN"), color="#222222"
     )
     seat = Seat.objects.filter(row__section__venue=event.venue).first()
     assert seat is not None
 
-    assign_seats_to_tier(price_tier=tier_a, seats=[seat])
-    assign_seats_to_tier(price_tier=tier_b, seats=[seat])
+    assign_seats_to_tier(ticket_type=tier_a, seats=[seat])
+    assign_seats_to_tier(ticket_type=tier_b, seats=[seat])
 
     assignment = PriceAssignment.objects.get(event=event, seat=seat)
-    assert assignment.price_tier_id == tier_b.id
+    assert assignment.ticket_type_id == tier_b.id

@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from apps.accounts.models import User
 from apps.common.money import Money
 from apps.events.models import Event
-from apps.events.services import assign_seats_to_tier, create_price_tier
+from apps.events.services import assign_seats_to_tier, create_ticket_type
 from apps.inventory.selectors import get_seat_hold_for_user
 from apps.inventory.services import hold_seats, release_hold
 from apps.venues.selectors import list_seats_for_venue
@@ -42,10 +42,10 @@ def test_connect_sends_fee_inclusive_prices_as_strings(on_sale_event: Event) -> 
     # Regression test: the snapshot used to crash the socket with "Decimal is not
     # JSON serializable" for any seat priced through a tier, because the fee fields
     # were left as Decimal while only the base price was stringified.
-    tier = create_price_tier(
+    tier = create_ticket_type(
         event=on_sale_event, name="GA", price=Money(Decimal("42.00"), "USD"), color="#112233"
     )
-    assign_seats_to_tier(price_tier=tier, seats=_seats(on_sale_event))
+    assign_seats_to_tier(ticket_type=tier, seats=_seats(on_sale_event))
 
     async def scenario() -> None:
         communicator = WebsocketCommunicator(application, f"/ws/events/{on_sale_event.id}/seats/")

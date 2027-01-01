@@ -41,7 +41,6 @@ def venue(organization: Organization) -> Venue:
                 ],
             }
         ],
-        general_admission_zones=[{"name": "Lawn", "capacity": 100}],
     )
     return venue
 
