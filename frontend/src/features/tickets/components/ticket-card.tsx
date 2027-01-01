@@ -64,17 +64,23 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm">
-        <span>
-          <span className="text-muted-foreground">Row </span>
-          <span className="font-semibold">{ticket.row_name}</span>
-        </span>
-        <span>
-          <span className="text-muted-foreground">Seat </span>
-          <span className="font-semibold">{ticket.seat_label}</span>
-        </span>
+        {ticket.row_name !== null && ticket.seat_label !== null ? (
+          <>
+            <span>
+              <span className="text-muted-foreground">Row </span>
+              <span className="font-semibold">{ticket.row_name}</span>
+            </span>
+            <span>
+              <span className="text-muted-foreground">Seat </span>
+              <span className="font-semibold">{ticket.seat_label}</span>
+            </span>
+          </>
+        ) : (
+          <span className="font-semibold">General admission</span>
+        )}
         <span>
           <span className="text-muted-foreground">Tier </span>
-          <span className="font-semibold">{ticket.price_tier_name}</span>
+          <span className="font-semibold">{ticket.ticket_type_name}</span>
         </span>
       </div>
 
