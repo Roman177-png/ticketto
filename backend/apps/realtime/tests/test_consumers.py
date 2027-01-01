@@ -1,10 +1,14 @@
+from decimal import Decimal
+
 import pytest
 from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
 from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import User
+from apps.common.money import Money
 from apps.events.models import Event
+from apps.events.services import assign_seats_to_tier, create_price_tier
 from apps.inventory.selectors import get_seat_hold_for_user
 from apps.inventory.services import hold_seats, release_hold
 from apps.venues.selectors import list_seats_for_venue
@@ -27,6 +31,32 @@ def test_connect_sends_the_current_seat_map(on_sale_event: Event) -> None:
         assert message["type"] == "seat.snapshot"
         assert len(message["seats"]) == 2
         assert {seat["status"] for seat in message["seats"]} == {"available"}
+
+        await communicator.disconnect()
+
+    async_to_sync(scenario)()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_connect_sends_fee_inclusive_prices_as_strings(on_sale_event: Event) -> None:
+    # Regression test: the snapshot used to crash the socket with "Decimal is not
+    # JSON serializable" for any seat priced through a tier, because the fee fields
+    # were left as Decimal while only the base price was stringified.
+    tier = create_price_tier(
+        event=on_sale_event, name="GA", price=Money(Decimal("42.00"), "USD"), color="#112233"
+    )
+    assign_seats_to_tier(price_tier=tier, seats=_seats(on_sale_event))
+
+    async def scenario() -> None:
+        communicator = WebsocketCommunicator(application, f"/ws/events/{on_sale_event.id}/seats/")
+        connected, _ = await communicator.connect()
+        assert connected
+
+        message = await communicator.receive_json_from()
+        seat = message["seats"][0]
+        assert isinstance(seat["price_amount"], str)
+        assert isinstance(seat["service_fee_amount"], str)
+        assert isinstance(seat["total_price_amount"], str)
 
         await communicator.disconnect()
 

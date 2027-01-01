@@ -38,6 +38,10 @@ class SeatMapConsumer(AsyncJsonWebsocketConsumer):
                 entry["price_tier_id"] = str(entry["price_tier_id"])
             if entry["price_amount"] is not None:
                 entry["price_amount"] = str(entry["price_amount"])
+            if entry["service_fee_amount"] is not None:
+                entry["service_fee_amount"] = str(entry["service_fee_amount"])
+            if entry["total_price_amount"] is not None:
+                entry["total_price_amount"] = str(entry["total_price_amount"])
         return entries
 
     async def seat_update(self, event: dict) -> None:
