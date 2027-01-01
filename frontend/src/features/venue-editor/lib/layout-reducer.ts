@@ -1,4 +1,4 @@
-import type { EditorLayout, EditorRow, EditorSeat, EditorZone } from "@/features/venue-editor/types";
+import type { EditorLayout, EditorRow, EditorSeat } from "@/features/venue-editor/types";
 
 export type LayoutAction =
   | { type: "set_layout"; layout: EditorLayout }
@@ -7,10 +7,7 @@ export type LayoutAction =
   | { type: "remove_section"; sectionId: string }
   | { type: "add_rows"; sectionId: string; rows: EditorRow[] }
   | { type: "move_seats"; seatIds: Set<string>; dx: number; dy: number }
-  | { type: "remove_seats"; seatIds: Set<string> }
-  | { type: "add_zone"; zone: EditorZone }
-  | { type: "update_zone"; zoneId: string; name: string; capacity: number }
-  | { type: "remove_zone"; zoneId: string };
+  | { type: "remove_seats"; seatIds: Set<string> };
 
 function mapSeats(
   layout: EditorLayout,
@@ -82,20 +79,6 @@ export function layoutReducer(layout: EditorLayout, action: LayoutAction): Edito
 
     case "remove_seats":
       return filterSeats(layout, (seat) => !action.seatIds.has(seat.id));
-
-    case "add_zone":
-      return { ...layout, zones: [...layout.zones, action.zone] };
-
-    case "update_zone":
-      return {
-        ...layout,
-        zones: layout.zones.map((zone) =>
-          zone.id === action.zoneId ? { ...zone, name: action.name, capacity: action.capacity } : zone,
-        ),
-      };
-
-    case "remove_zone":
-      return { ...layout, zones: layout.zones.filter((zone) => zone.id !== action.zoneId) };
 
     default:
       return layout;

@@ -12,7 +12,6 @@ import type { CanvasSeat } from "@/features/venue-editor/components/seat-node";
 import { EditorToolbar } from "@/features/venue-editor/components/editor-toolbar";
 import { SeatCanvas, type CanvasTool } from "@/features/venue-editor/components/seat-canvas";
 import { SectionsPanel } from "@/features/venue-editor/components/sections-panel";
-import { ZonesPanel } from "@/features/venue-editor/components/zones-panel";
 import { useLayoutHistory } from "@/features/venue-editor/lib/use-layout-history";
 import {
   countSeats,
@@ -131,7 +130,6 @@ export function VenueLayoutEditorPage() {
         <aside className="w-72 shrink-0 overflow-y-auto border-r border-border p-4">
           <div className="flex flex-col gap-8">
             <SectionsPanel sections={layout.sections} dispatch={dispatch} />
-            <ZonesPanel zones={layout.zones} dispatch={dispatch} />
           </div>
         </aside>
         <SeatCanvas
