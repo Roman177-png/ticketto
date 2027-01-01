@@ -24,11 +24,7 @@ import {
   useSeatMapSocket,
 } from "@/features/seat-map/lib/use-seat-map-socket";
 import { getStoredAccessToken, storeAccessToken } from "@/features/waiting-room/lib/access-token";
-
-function money(amount: string | null, currency: string | null): string {
-  if (amount === null || currency === null) return "";
-  return `${amount} ${currency}`;
-}
+import { formatMoney as money } from "@/lib/money";
 
 export function SeatMapPage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -75,7 +71,7 @@ export function SeatMapPage() {
     (sum, seat) => sum + Number(seat.total_price_amount ?? seat.price_amount ?? 0),
     0,
   );
-  const currency = selectedSeats[0]?.price_currency ?? "USD";
+  const currency = selectedSeats[0]?.price_currency ?? "PLN";
 
   const toggleSeat = (seat: SeatMapEntry) => {
     if (hold) return;
@@ -216,8 +212,8 @@ export function SeatMapPage() {
               <HoldTimer expiresAt={hold.expires_at} onExpire={() => setHold(null)} />
             </div>
             <p className="text-sm text-muted-foreground sm:ml-4">
-              {selectedSeats.length} seat{selectedSeats.length === 1 ? "" : "s"} &middot; {total}{" "}
-              {currency}
+              {selectedSeats.length} seat{selectedSeats.length === 1 ? "" : "s"} &middot;{" "}
+              {money(total, currency)}
             </p>
             <Button
               variant="outline"
@@ -238,7 +234,7 @@ export function SeatMapPage() {
                 {selectedSeats.length} seat{selectedSeats.length === 1 ? "" : "s"}
               </span>{" "}
               <span className="text-muted-foreground">
-                selected {selectedSeats.length > 0 && `· ${total} ${currency}`}
+                selected {selectedSeats.length > 0 && `· ${money(total, currency)}`}
               </span>
             </p>
             <Button

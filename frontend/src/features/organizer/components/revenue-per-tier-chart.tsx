@@ -9,6 +9,7 @@ import {
 } from "recharts";
 
 import type { TierRevenue } from "@/api/generated/models";
+import { formatMoney } from "@/lib/money";
 
 export function RevenuePerTierChart({ data }: { data: readonly TierRevenue[] }) {
   if (data.length === 0) {
@@ -30,7 +31,7 @@ export function RevenuePerTierChart({ data }: { data: readonly TierRevenue[] }) 
             borderRadius: "var(--radius)",
           }}
           formatter={(value, _name, item) => [
-            `${value} ${item.payload.revenue_currency}`,
+            formatMoney(value as number, item.payload.revenue_currency),
             "Revenue",
           ]}
         />

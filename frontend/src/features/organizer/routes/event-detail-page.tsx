@@ -11,6 +11,7 @@ import { CreatePriceTierDialog } from "@/features/organizer/components/create-pr
 import { EventStatusBadge } from "@/features/organizer/components/event-status-badge";
 import { EventTransitionButtons } from "@/features/organizer/components/event-transition-buttons";
 import { WaitingRoomToggle } from "@/features/organizer/components/waiting-room-toggle";
+import { formatMoney } from "@/lib/money";
 
 export function EventDetailPage() {
   const { organizationId, eventId } = useParams<{ organizationId: string; eventId: string }>();
@@ -107,7 +108,7 @@ export function EventDetailPage() {
               />
               <span className="font-medium">{tier.name}</span>
               <span className="text-muted-foreground">
-                {tier.price_amount} {tier.price_currency}
+                {formatMoney(tier.price_amount, tier.price_currency)}
               </span>
             </div>
           ))}

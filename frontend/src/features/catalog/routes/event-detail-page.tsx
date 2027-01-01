@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResaleListings } from "@/features/catalog/components/resale-listings";
 import { categoryLabel } from "@/features/catalog/lib/categories";
+import { formatMoney } from "@/lib/money";
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -94,7 +95,7 @@ export function EventDetailPage() {
                 </span>
                 <span className="flex flex-col items-end">
                   <span className="font-display text-lg font-semibold">
-                    {tier.total_price_amount} {tier.price_currency}
+                    {formatMoney(tier.total_price_amount, tier.price_currency)}
                   </span>
                   <span className="text-xs text-muted-foreground">incl. service fee</span>
                 </span>
