@@ -6,6 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface ZoneAssignment {
-  zone_ids: string[];
-}
+export type PublicEventDetailTicketTypesItem = {[key: string]: unknown};

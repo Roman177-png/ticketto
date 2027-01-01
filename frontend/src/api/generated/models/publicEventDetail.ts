@@ -5,7 +5,7 @@
  * Reserved-seating ticketing platform.
  * OpenAPI spec version: 0.1.0
  */
-import type { PublicPriceTier } from './publicPriceTier';
+import type { PublicEventDetailTicketTypesItem } from './publicEventDetailTicketTypesItem';
 
 export interface PublicEventDetail {
   readonly id: string;
@@ -17,5 +17,5 @@ export interface PublicEventDetail {
   readonly ends_at: string;
   readonly venue_name: string;
   readonly venue_city: string;
-  readonly price_tiers: readonly PublicPriceTier[];
+  readonly ticket_types: readonly PublicEventDetailTicketTypesItem[];
 }

@@ -6,7 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface PublicPriceTier {
+export interface PublicTicketType {
   readonly id: string;
   readonly name: string;
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
@@ -14,4 +14,6 @@ export interface PublicPriceTier {
   readonly price_currency: string;
   readonly color: string;
   readonly total_price_amount: number;
+  /** @nullable */
+  readonly tickets_remaining: number | null;
 }

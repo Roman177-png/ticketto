@@ -21,9 +21,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CatalogEventsAccessCodeRetrieveParams,
   CatalogEventsListParams,
   PaginatedPublicEventList,
-  PublicEventDetail
+  PublicEventDetail,
+  PublicTicketType
 } from '../models';
 
 import { apiClient } from '../../../lib/api-client';
@@ -212,6 +214,100 @@ export function useCatalogEventsRetrieve<TData = Awaited<ReturnType<typeof catal
   const queryOptions = getCatalogEventsRetrieveQueryOptions(eventId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsRetrieve>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const catalogEventsAccessCodeRetrieve = (
+    eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams,
+ options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
+) => {
+
+
+      return apiClient<PublicTicketType>(
+      {url: `/api/catalog/events/${eventId}/access-code/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCatalogEventsAccessCodeRetrieveQueryKey = (eventId: string,
+    params?: CatalogEventsAccessCodeRetrieveParams,) => {
+    const queryKey = [
+    `/api/catalog/events/${eventId}/access-code/`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, unknown>;
+    }
+
+
+export const getCatalogEventsAccessCodeRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError = unknown>(eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogEventsAccessCodeRetrieveQueryKey(eventId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>> = ({ signal }) => catalogEventsAccessCodeRetrieve(eventId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: eventId !== null && eventId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> }
+}
+
+export type CatalogEventsAccessCodeRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>>
+export type CatalogEventsAccessCodeRetrieveQueryError = unknown
+
+
+export function useCatalogEventsAccessCodeRetrieve<TData = Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError = unknown>(
+ eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> }
+export function useCatalogEventsAccessCodeRetrieve<TData = Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError = unknown>(
+ eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> }
+export function useCatalogEventsAccessCodeRetrieve<TData = Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError = unknown>(
+ eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> }
+export function useCatalogEventsAccessCodeRetrieve<TData = Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError = unknown>(
+ eventId: string,
+    params: CatalogEventsAccessCodeRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> } {
+
+  const queryOptions = getCatalogEventsAccessCodeRetrieveQueryOptions(eventId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof catalogEventsAccessCodeRetrieve>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

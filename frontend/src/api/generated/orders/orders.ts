@@ -140,7 +140,7 @@ export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TE
 
 
 export const ordersCreate = (
-    orderCreate: OrderCreate,
+    orderCreate?: OrderCreate,
  options?: SecondParameter<typeof apiClient>,signal?: AbortSignal
 ) => {
 
@@ -186,9 +186,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type OrdersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersCreate>>>
-    export type OrdersCreateMutationBody = OrderCreate
+    export type OrdersCreateMutationBody = OrderCreate | undefined
     export type OrdersCreateMutationError = unknown
-    export type OrdersCreateMutationVariables = {data: OrderCreate}
+    export type OrdersCreateMutationVariables = {data?: OrderCreate}
 
     export const useOrdersCreate = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersCreate>>, TError,OrdersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiClient>}

@@ -9,7 +9,8 @@
 export interface InventorySummary {
   readonly seats_total: number;
   readonly seats_available: number;
-  readonly zones_total: number;
-  readonly zone_capacity_total: number;
-  readonly zone_sold_total: number;
+  readonly ga_types_total: number;
+  readonly ga_capacity_total: number;
+  readonly ga_sold_total: number;
+  readonly ga_held_total: number;
 }

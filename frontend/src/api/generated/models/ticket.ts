@@ -12,9 +12,11 @@ export interface Ticket {
   readonly event_name: string;
   readonly venue_name: string;
   readonly starts_at: string;
-  readonly row_name: string;
-  readonly seat_label: string;
-  readonly price_tier_name: string;
+  /** @nullable */
+  readonly row_name: string | null;
+  /** @nullable */
+  readonly seat_label: string | null;
+  readonly ticket_type_name: string;
   readonly status: string;
   readonly qr_payload: string;
   readonly pdf_ready: boolean;
