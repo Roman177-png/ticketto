@@ -4,13 +4,14 @@ import { Link } from "react-router-dom";
 import type { PublicEventList } from "@/api/generated/models";
 import { Badge } from "@/components/ui/badge";
 import { categoryLabel } from "@/features/catalog/lib/categories";
+import { formatMoney } from "@/lib/money";
 
 function priceLabel(event: PublicEventList): string {
   const min = event.total_min_price ?? event.min_price;
   const max = event.total_max_price ?? event.max_price;
   if (min === null || max === null) return "Price TBA";
-  if (min === max) return `$${min}`;
-  return `$${min} – $${max}`;
+  if (min === max) return formatMoney(min, "PLN");
+  return `${formatMoney(min, "PLN")} – ${formatMoney(max, "PLN")}`;
 }
 
 // deterministic per-event tint so the grid isn't a row of identical tiles

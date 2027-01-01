@@ -10,6 +10,7 @@ import {
 } from "@/api/generated/organizations/organizations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
 
 export function SettingsPage() {
   const { organizationId } = useParams<{ organizationId: string }>();
@@ -122,11 +123,11 @@ export function SettingsPage() {
               <p>
                 Available balance:{" "}
                 <span className="font-semibold">
-                  {balance.data.available_amount} {balance.data.currency}
+                  {formatMoney(balance.data.available_amount, balance.data.currency)}
                 </span>{" "}
                 &middot; Pending:{" "}
                 <span className="font-semibold">
-                  {balance.data.pending_amount} {balance.data.currency}
+                  {formatMoney(balance.data.pending_amount, balance.data.currency)}
                 </span>
               </p>
             )}

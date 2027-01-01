@@ -5,6 +5,7 @@ import {
   useResaleListingsPurchase,
 } from "@/api/generated/resale/resale";
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
 
 export function ResaleListings({ eventId }: { eventId: string }) {
   const listings = useResaleListingsList({ event_id: eventId });
@@ -17,7 +18,7 @@ export function ResaleListings({ eventId }: { eventId: string }) {
       { listingId },
       {
         onSuccess: (order) => {
-          toast.success(`Order created for ${order.total_amount} ${order.currency}.`);
+          toast.success(`Order created for ${formatMoney(order.total_amount, order.currency)}.`);
           listings.refetch();
         },
         onError: () => toast.error("That listing is no longer available."),
@@ -39,7 +40,7 @@ export function ResaleListings({ eventId }: { eventId: string }) {
             </span>
             <div className="flex items-center gap-3">
               <span className="font-display text-lg font-semibold">
-                {listing.price_amount} {listing.price_currency}
+                {formatMoney(listing.price_amount, listing.price_currency)}
               </span>
               <Button
                 size="sm"
