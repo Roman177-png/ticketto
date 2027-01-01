@@ -21,12 +21,6 @@ class SeatSerializer(serializers.Serializer):
     section_name = serializers.CharField(source="row.section.name", read_only=True)
 
 
-class GeneralAdmissionZoneSerializer(serializers.Serializer):
-    id = serializers.UUIDField(read_only=True)
-    name = serializers.CharField(read_only=True)
-    capacity = serializers.IntegerField(read_only=True)
-
-
 class VenueCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
     city = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -68,16 +62,8 @@ class SectionInputSerializer(serializers.Serializer):
         return rows
 
 
-class GeneralAdmissionZoneInputSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=120)
-    capacity = serializers.IntegerField(min_value=1)
-
-
 class VenueLayoutInputSerializer(serializers.Serializer):
     sections = SectionInputSerializer(many=True, required=False, default=list)
-    general_admission_zones = GeneralAdmissionZoneInputSerializer(
-        many=True, required=False, default=list
-    )
 
     def validate_sections(self, sections: list[dict]) -> list[dict]:
         names = [section["name"] for section in sections]
@@ -85,15 +71,8 @@ class VenueLayoutInputSerializer(serializers.Serializer):
             raise serializers.ValidationError("Section names must be unique within a venue.")
         return sections
 
-    def validate_general_admission_zones(self, zones: list[dict]) -> list[dict]:
-        names = [zone["name"] for zone in zones]
-        if len(names) != len(set(names)):
-            raise serializers.ValidationError("Zone names must be unique within a venue.")
-        return zones
-
 
 class VenueLayoutSummarySerializer(serializers.Serializer):
     sections = serializers.IntegerField(read_only=True)
     rows = serializers.IntegerField(read_only=True)
     seats = serializers.IntegerField(read_only=True)
-    general_admission_zones = serializers.IntegerField(read_only=True)

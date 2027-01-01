@@ -20,30 +20,28 @@ from apps.events.api.serializers import (
     EventTransitionSerializer,
     InventorySummarySerializer,
     PriceAssignmentSerializer,
-    PriceTierCreateSerializer,
-    PriceTierSerializer,
     SeatAssignmentSerializer,
-    ZoneAssignmentSerializer,
+    TicketTypeCreateSerializer,
+    TicketTypeSerializer,
 )
 from apps.events.selectors import (
     EVENT_ORDERING_FIELDS,
     get_event_for_organization,
-    get_price_tier_for_event,
+    get_ticket_type_for_event,
     list_events_for_organization,
     list_price_assignments_for_event,
-    list_price_tiers_for_event,
+    list_ticket_types_for_event,
 )
 from apps.events.services import (
     assign_seats_to_tier,
-    assign_zones_to_tier,
     create_event,
-    create_price_tier,
+    create_ticket_type,
     transition_event,
 )
 from apps.inventory.selectors import get_inventory_summary
 from apps.organizations.selectors import get_organization_for_user
 from apps.organizations.services import require_managing_role
-from apps.venues.selectors import get_seats_by_ids, get_venue_for_organization, get_zones_by_ids
+from apps.venues.selectors import get_seats_by_ids, get_venue_for_organization
 
 
 class EventListCreateView(APIView):
@@ -126,76 +124,51 @@ class EventTransitionView(APIView):
         return Response(EventSerializer(event).data)
 
 
-class PriceTierListCreateView(APIView):
-    @extend_schema(responses={200: PriceTierSerializer(many=True)})
+class TicketTypeListCreateView(APIView):
+    @extend_schema(responses={200: TicketTypeSerializer(many=True)})
     def get(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         event = get_event_for_organization(organization=organization, event_id=event_id)
-        price_tiers = list_price_tiers_for_event(event=event)
-        return Response(PriceTierSerializer(price_tiers, many=True).data)
+        ticket_types = list_ticket_types_for_event(event=event)
+        return Response(TicketTypeSerializer(ticket_types, many=True).data)
 
-    @extend_schema(request=PriceTierCreateSerializer, responses={201: PriceTierSerializer})
+    @extend_schema(request=TicketTypeCreateSerializer, responses={201: TicketTypeSerializer})
     def post(self, request: Request, organization_id: uuid.UUID, event_id: uuid.UUID) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         require_managing_role(organization=organization, user=user)
         event = get_event_for_organization(organization=organization, event_id=event_id)
 
-        serializer = PriceTierCreateSerializer(data=request.data)
+        serializer = TicketTypeCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
+        data = dict(serializer.validated_data)
 
-        price = Money(cast(Decimal, data["price_amount"]), data["price_currency"])
-        price_tier = create_price_tier(
-            event=event, name=data["name"], price=price, color=data["color"]
-        )
-        return Response(PriceTierSerializer(price_tier).data, status=status.HTTP_201_CREATED)
+        price = Money(cast(Decimal, data.pop("price_amount")), data.pop("price_currency"))
+        ticket_type = create_ticket_type(event=event, price=price, **data)
+        return Response(TicketTypeSerializer(ticket_type).data, status=status.HTTP_201_CREATED)
 
 
-class PriceTierSeatsView(APIView):
+class TicketTypeSeatsView(APIView):
     @extend_schema(request=SeatAssignmentSerializer, responses={204: None})
     def post(
         self,
         request: Request,
         organization_id: uuid.UUID,
         event_id: uuid.UUID,
-        price_tier_id: uuid.UUID,
+        ticket_type_id: uuid.UUID,
     ) -> Response:
         user = cast(User, request.user)
         organization = get_organization_for_user(organization_id=organization_id, user=user)
         require_managing_role(organization=organization, user=user)
         event = get_event_for_organization(organization=organization, event_id=event_id)
-        price_tier = get_price_tier_for_event(event=event, price_tier_id=price_tier_id)
+        ticket_type = get_ticket_type_for_event(event=event, ticket_type_id=ticket_type_id)
 
         serializer = SeatAssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         seats = get_seats_by_ids(venue=event.venue, seat_ids=serializer.validated_data["seat_ids"])
 
-        assign_seats_to_tier(price_tier=price_tier, seats=seats)
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class PriceTierZonesView(APIView):
-    @extend_schema(request=ZoneAssignmentSerializer, responses={204: None})
-    def post(
-        self,
-        request: Request,
-        organization_id: uuid.UUID,
-        event_id: uuid.UUID,
-        price_tier_id: uuid.UUID,
-    ) -> Response:
-        user = cast(User, request.user)
-        organization = get_organization_for_user(organization_id=organization_id, user=user)
-        require_managing_role(organization=organization, user=user)
-        event = get_event_for_organization(organization=organization, event_id=event_id)
-        price_tier = get_price_tier_for_event(event=event, price_tier_id=price_tier_id)
-
-        serializer = ZoneAssignmentSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        zones = get_zones_by_ids(venue=event.venue, zone_ids=serializer.validated_data["zone_ids"])
-
-        assign_zones_to_tier(price_tier=price_tier, zones=zones)
+        assign_seats_to_tier(ticket_type=ticket_type, seats=seats)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

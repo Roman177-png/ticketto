@@ -11,7 +11,6 @@ from apps.accounts.models import User
 from apps.organizations.selectors import get_organization_for_user
 from apps.organizations.services import require_managing_role
 from apps.venues.api.serializers import (
-    GeneralAdmissionZoneSerializer,
     SeatSerializer,
     VenueCreateSerializer,
     VenueLayoutInputSerializer,
@@ -21,7 +20,6 @@ from apps.venues.api.serializers import (
 from apps.venues.selectors import (
     get_venue_for_organization,
     get_venue_layout,
-    list_general_admission_zones_for_venue,
     list_seats_for_venue,
     list_venues_for_organization,
 )
@@ -90,13 +88,3 @@ class VenueSeatsView(APIView):
         venue = get_venue_for_organization(organization=organization, venue_id=venue_id)
         seats = list_seats_for_venue(venue=venue)
         return Response(SeatSerializer(seats, many=True).data)
-
-
-class VenueZonesView(APIView):
-    @extend_schema(responses={200: GeneralAdmissionZoneSerializer(many=True)})
-    def get(self, request: Request, organization_id: uuid.UUID, venue_id: uuid.UUID) -> Response:
-        user = cast(User, request.user)
-        organization = get_organization_for_user(organization_id=organization_id, user=user)
-        venue = get_venue_for_organization(organization=organization, venue_id=venue_id)
-        zones = list_general_admission_zones_for_venue(venue=venue)
-        return Response(GeneralAdmissionZoneSerializer(zones, many=True).data)
