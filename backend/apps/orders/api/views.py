@@ -12,7 +12,10 @@ from apps.accounts.models import User
 from apps.audit.services import record_action
 from apps.common.idempotency import idempotent
 from apps.events.selectors import get_event_for_organization
-from apps.inventory.selectors import get_seat_hold_for_user_by_id
+from apps.inventory.selectors import (
+    get_general_admission_hold_for_user_by_id,
+    get_seat_hold_for_user_by_id,
+)
 from apps.orders.api.serializers import (
     CancellationRefundReportSerializer,
     DiscountApplySerializer,
@@ -31,6 +34,7 @@ from apps.orders.services import (
     cancel_order,
     checkout_order,
     create_discount_code,
+    create_order_from_general_admission_hold,
     create_order_from_hold,
 )
 from apps.organizations.selectors import get_organization_for_user
@@ -57,9 +61,16 @@ class OrderListCreateView(APIView):
         user = cast(User, request.user)
         serializer = OrderCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
-        hold = get_seat_hold_for_user_by_id(hold_id=serializer.validated_data["hold_id"], user=user)
-        order = create_order_from_hold(hold=hold, user=user)
+        if data["hold_id"]:
+            hold = get_seat_hold_for_user_by_id(hold_id=data["hold_id"], user=user)
+            order = create_order_from_hold(hold=hold, user=user)
+        else:
+            ga_hold = get_general_admission_hold_for_user_by_id(
+                hold_id=data["ga_hold_id"], user=user
+            )
+            order = create_order_from_general_admission_hold(hold=ga_hold, user=user)
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 

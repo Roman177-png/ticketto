@@ -6,8 +6,8 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.common.exceptions import NotFoundError
-from apps.events.models import Event
-from apps.orders.models import DiscountCode, Order
+from apps.events.models import Event, TicketType
+from apps.orders.models import DiscountCode, Order, OrderItem
 
 
 def get_order_for_buyer(*, order_id: uuid.UUID | str, buyer: User) -> Order:
@@ -57,6 +57,17 @@ def get_cancellation_refund_report(*, event_id: uuid.UUID | str) -> Cancellation
     refunded = orders.filter(status=Order.Status.REFUNDED).count()
     pending = orders.filter(status=Order.Status.PAID).count()
     return CancellationRefundReport(total=refunded + pending, refunded=refunded, pending=pending)
+
+
+def count_ticket_type_units_ordered_by_buyer(*, ticket_type: TicketType, buyer: User) -> int:
+    """Units of this ticket type already booked into a pending, awaiting-payment or
+    paid order for this buyer. Used alongside active-hold counts to enforce
+    per-buyer limits without double-counting once a hold has become an order."""
+    return OrderItem.objects.filter(
+        ticket_type=ticket_type,
+        order__buyer=buyer,
+        order__status__in=(Order.Status.PENDING, Order.Status.AWAITING_PAYMENT, Order.Status.PAID),
+    ).count()
 
 
 def get_active_discount_code(*, event: Event, code: str) -> DiscountCode:

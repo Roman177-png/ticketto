@@ -3,16 +3,24 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.common.events import dispatch
-from apps.common.exceptions import ConflictError, MaxTicketsExceededError, SeatUnavailableError
+from apps.common.exceptions import (
+    ConflictError,
+    MaxTicketsExceededError,
+    SeatUnavailableError,
+    TicketsUnavailableError,
+    ValidationError,
+)
 from apps.common.metrics import SEAT_HOLDS_ACTIVE
-from apps.events.models import Event
+from apps.events.models import Event, TicketType
 from apps.inventory.events import EventSeatsChanged, SeatStatus
-from apps.inventory.models import EventSeat, EventZoneInventory, SeatHold
-from apps.venues.selectors import list_general_admission_zones_for_venue, list_seats_for_venue
+from apps.inventory.models import EventSeat, GeneralAdmissionHold, SeatHold
+from apps.orders.selectors import count_ticket_type_units_ordered_by_buyer
+from apps.venues.selectors import list_seats_for_venue
 
 DEFAULT_HOLD_MINUTES = 10
 
@@ -20,7 +28,6 @@ DEFAULT_HOLD_MINUTES = 10
 @dataclass(frozen=True, slots=True)
 class EventInventorySummary:
     seats: int
-    zones: int
 
 
 @transaction.atomic
@@ -29,17 +36,11 @@ def generate_event_inventory(*, event: Event) -> EventInventorySummary:
     # the venue layout hasn't sold anything yet at this point in the event lifecycle,
     # so there is nothing to merge against.
     EventSeat.objects.filter(event=event).delete()
-    EventZoneInventory.objects.filter(event=event).delete()
 
     seats = list(list_seats_for_venue(venue=event.venue))
-    zones = list(list_general_admission_zones_for_venue(venue=event.venue))
-
     EventSeat.objects.bulk_create(EventSeat(event=event, seat=seat) for seat in seats)
-    EventZoneInventory.objects.bulk_create(
-        EventZoneInventory(event=event, zone=zone, capacity=zone.capacity) for zone in zones
-    )
 
-    return EventInventorySummary(seats=len(seats), zones=len(zones))
+    return EventInventorySummary(seats=len(seats))
 
 
 def _release_expired_holds_among(event_seats: list[EventSeat]) -> list[EventSeat]:
@@ -204,3 +205,162 @@ def _dispatch_seats_changed_on_commit(*, event_id: uuid.UUID, seat_ids: list[uui
         )
 
     transaction.on_commit(on_commit)
+
+
+def _release_expired_general_admission_holds_for(*, ticket_type: TicketType) -> TicketType:
+    """Mirrors _release_expired_holds_among for the GA pool: reclaims capacity from
+    holds nobody converted to an order before their timer ran out. Must run with
+    ticket_type already locked by the caller, since it mutates held in place."""
+    now = timezone.now()
+    stale = list(
+        GeneralAdmissionHold.objects.filter(
+            ticket_type=ticket_type, status=GeneralAdmissionHold.Status.ACTIVE, expires_at__lte=now
+        )
+    )
+    if not stale:
+        return ticket_type
+
+    reclaimed = sum(hold.quantity for hold in stale)
+    GeneralAdmissionHold.objects.filter(id__in=[hold.id for hold in stale]).update(
+        status=GeneralAdmissionHold.Status.EXPIRED
+    )
+    ticket_type.held -= reclaimed
+    ticket_type.save(update_fields=["held"])
+    return ticket_type
+
+
+def _general_admission_units_held_by(*, ticket_type: TicketType, user: User) -> int:
+    """Units this buyer already has a claim on for this ticket type: either booked
+    into an order (pending, awaiting payment or paid) or still sitting in an active
+    hold that hasn't become an order yet. Once a hold becomes an order it is only
+    counted once, through the order side, even though the hold row itself stays
+    ACTIVE (nothing here ever transitions it, same as the seated SeatHold flow)."""
+    ordered = count_ticket_type_units_ordered_by_buyer(ticket_type=ticket_type, buyer=user)
+    held = (
+        GeneralAdmissionHold.objects.filter(
+            ticket_type=ticket_type,
+            user=user,
+            status=GeneralAdmissionHold.Status.ACTIVE,
+            expires_at__gt=timezone.now(),
+            order__isnull=True,
+        ).aggregate(total=Sum("quantity"))["total"]
+        or 0
+    )
+    return ordered + held
+
+
+@transaction.atomic
+def hold_general_admission(
+    *,
+    event: Event,
+    ticket_type: TicketType,
+    user: User,
+    quantity: int,
+    access_code: str = "",
+    hold_minutes: int = DEFAULT_HOLD_MINUTES,
+) -> GeneralAdmissionHold:
+    if ticket_type.event_id != event.id:
+        raise ValidationError("This ticket type does not belong to this event.")
+
+    # Row lock serializes every concurrent buyer of this ticket type, so the
+    # capacity/limit checks below can use a plain read-modify-write instead of a
+    # conditional UPDATE: nobody else can be mid-transaction with this row.
+    ticket_type = TicketType.objects.select_for_update().get(id=ticket_type.id)
+    if not ticket_type.is_general_admission:
+        raise ValidationError("This ticket type has no general admission pool.")
+
+    now = timezone.now()
+    if ticket_type.sales_start_at is not None and now < ticket_type.sales_start_at:
+        raise ValidationError("This ticket type is not on sale yet.")
+    if ticket_type.sales_end_at is not None and now > ticket_type.sales_end_at:
+        raise ValidationError("Sales for this ticket type have ended.")
+
+    if ticket_type.per_order_limit is not None and quantity > ticket_type.per_order_limit:
+        raise MaxTicketsExceededError(
+            f"This ticket type allows at most {ticket_type.per_order_limit} per order."
+        )
+
+    if ticket_type.visibility == TicketType.Visibility.HIDDEN:
+        if not ticket_type.access_code or access_code.lower() != ticket_type.access_code.lower():
+            raise ValidationError("This ticket type requires a valid access code.")
+
+    if ticket_type.per_buyer_limit is not None:
+        already_claimed = _general_admission_units_held_by(ticket_type=ticket_type, user=user)
+        if already_claimed + quantity > ticket_type.per_buyer_limit:
+            raise MaxTicketsExceededError(
+                f"This ticket type allows at most {ticket_type.per_buyer_limit} per buyer."
+            )
+
+    ticket_type = _release_expired_general_admission_holds_for(ticket_type=ticket_type)
+
+    assert ticket_type.capacity is not None
+    remaining = ticket_type.capacity - ticket_type.sold - ticket_type.held
+    if quantity > remaining:
+        raise TicketsUnavailableError("Not enough tickets are left for this ticket type.")
+
+    update_fields = ["held"]
+    ticket_type.held += quantity
+    is_hidden = ticket_type.visibility == TicketType.Visibility.HIDDEN
+    if is_hidden and ticket_type.access_code_max_uses is not None:
+        if ticket_type.access_code_used_count >= ticket_type.access_code_max_uses:
+            raise ConflictError("This access code has reached its usage limit.")
+        ticket_type.access_code_used_count += 1
+        update_fields.append("access_code_used_count")
+    ticket_type.save(update_fields=update_fields)
+
+    hold = GeneralAdmissionHold.objects.create(
+        event=event,
+        ticket_type=ticket_type,
+        user=user,
+        quantity=quantity,
+        expires_at=now + timedelta(minutes=hold_minutes),
+    )
+    return hold
+
+
+@transaction.atomic
+def extend_general_admission_hold(
+    *, hold: GeneralAdmissionHold, user: User, additional_minutes: int = DEFAULT_HOLD_MINUTES
+) -> GeneralAdmissionHold:
+    hold = GeneralAdmissionHold.objects.select_for_update().get(id=hold.id)
+    if hold.user_id != user.id:
+        raise ConflictError("This hold does not belong to you.")
+    if hold.status != GeneralAdmissionHold.Status.ACTIVE or hold.expires_at <= timezone.now():
+        raise ConflictError("This hold is no longer active.")
+
+    hold.expires_at = timezone.now() + timedelta(minutes=additional_minutes)
+    hold.save(update_fields=["expires_at"])
+    return hold
+
+
+@transaction.atomic
+def release_general_admission_hold(
+    *, hold: GeneralAdmissionHold, user: User
+) -> GeneralAdmissionHold:
+    hold = GeneralAdmissionHold.objects.select_for_update().get(id=hold.id)
+    if hold.user_id != user.id:
+        raise ConflictError("This hold does not belong to you.")
+
+    if hold.status == GeneralAdmissionHold.Status.ACTIVE:
+        hold.status = GeneralAdmissionHold.Status.RELEASED
+        hold.save(update_fields=["status"])
+        TicketType.objects.filter(id=hold.ticket_type_id).update(held=F("held") - hold.quantity)
+    return hold
+
+
+def release_expired_general_admission_holds() -> int:
+    """Celery-beat sweep, same belt-and-braces role as release_expired_holds."""
+    expired_ids = list(
+        GeneralAdmissionHold.objects.filter(
+            status=GeneralAdmissionHold.Status.ACTIVE, expires_at__lte=timezone.now()
+        ).values_list("id", flat=True)
+    )
+    for hold_id in expired_ids:
+        with transaction.atomic():
+            hold = GeneralAdmissionHold.objects.select_for_update().filter(id=hold_id).first()
+            if hold is None or hold.status != GeneralAdmissionHold.Status.ACTIVE:
+                continue
+            hold.status = GeneralAdmissionHold.Status.EXPIRED
+            hold.save(update_fields=["status"])
+            TicketType.objects.filter(id=hold.ticket_type_id).update(held=F("held") - hold.quantity)
+    return len(expired_ids)

@@ -4,12 +4,18 @@ from apps.orders.models import DiscountCode
 
 
 class OrderCreateSerializer(serializers.Serializer):
-    hold_id = serializers.UUIDField()
+    hold_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    ga_hold_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+    def validate(self, attrs: dict) -> dict:
+        if bool(attrs.get("hold_id")) == bool(attrs.get("ga_hold_id")):
+            raise serializers.ValidationError("Provide exactly one of hold_id or ga_hold_id.")
+        return attrs
 
 
 class OrderItemSerializer(serializers.Serializer):
-    seat_id = serializers.UUIDField(read_only=True)
-    price_tier_id = serializers.UUIDField(read_only=True)
+    seat_id = serializers.UUIDField(read_only=True, allow_null=True)
+    ticket_type_id = serializers.UUIDField(read_only=True)
     unit_price_amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     unit_price_currency = serializers.CharField(read_only=True)
 
